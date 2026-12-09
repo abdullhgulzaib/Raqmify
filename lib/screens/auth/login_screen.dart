@@ -4,6 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/network/result.dart';
+import '../../core/widgets/raqmify_action.dart';
+import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/expense_provider.dart';
 import '../../providers/notification_provider.dart';
@@ -34,13 +37,22 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _handleLogin() async {
     final auth = Provider.of<AuthProvider>(context, listen: false);
-    final result = await auth.login(
-      _emailController.text.trim(),
-      _passwordController.text.trim(),
+    Result<UserModel>? result;
+    final ok = await runWithRise(
+      context,
+      () async {
+        result = await auth.login(
+          _emailController.text.trim(),
+          _passwordController.text.trim(),
+        );
+        return result?.isSuccess ?? false;
+      },
+      message: 'Signing in',
+      showSuccess: false,
     );
 
     if (!mounted) return;
-    if (result.isSuccess) {
+    if (ok && (result?.isSuccess ?? false)) {
       // Clear sample data and fetch actual data from database
       final expenseProvider = Provider.of<ExpenseProvider>(context, listen: false);
       final splitProvider = Provider.of<SplitProvider>(context, listen: false);
@@ -67,7 +79,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result.failureOrNull?.message ?? 'Login failed'),
+          content: Text(result?.failureOrNull?.message ?? 'Login failed'),
           backgroundColor: AppColors.errorRed,
         ),
       );
@@ -230,6 +242,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 color: AppColors.textMuted,
                               ),
                               suffixIcon: IconButton(
+                                tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                                 icon: Icon(
                                   _obscurePassword
                                       ? Icons.visibility_off_outlined

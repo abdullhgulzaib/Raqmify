@@ -3,9 +3,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class ThemeProvider extends ChangeNotifier {
   static const String _keyThemeMode = 'app_theme_mode';
+  static const String _keyReduceTransparency = 'app_reduce_transparency';
 
   ThemeMode _themeMode = ThemeMode.system;
   ThemeMode get themeMode => _themeMode;
+
+  bool _reduceTransparency = false;
+  bool get reduceTransparency => _reduceTransparency;
 
   bool get isDarkMode => _themeMode == ThemeMode.dark;
 
@@ -23,6 +27,7 @@ class ThemeProvider extends ChangeNotifier {
     } else {
       _themeMode = ThemeMode.system;
     }
+    _reduceTransparency = prefs.getBool(_keyReduceTransparency) ?? false;
     notifyListeners();
   }
 
@@ -35,5 +40,13 @@ class ThemeProvider extends ChangeNotifier {
     if (mode == ThemeMode.dark) value = 'dark';
     if (mode == ThemeMode.light) value = 'light';
     await prefs.setString(_keyThemeMode, value);
+  }
+
+  Future<void> setReduceTransparency(bool value) async {
+    _reduceTransparency = value;
+    notifyListeners();
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyReduceTransparency, value);
   }
 }

@@ -5,29 +5,71 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_icons.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/phone_normalizer.dart';
-import '../../../core/widgets/app_empty_state.dart';
+import '../../../core/widgets/raqmify_motion.dart';
+import '../../../core/widgets/raqmify_refresh_indicator.dart';
+import '../../../core/widgets/skeleton.dart';
+import '../../../core/widgets/status_chip.dart';
 import '../../../providers/split_provider.dart';
 import 'settlement_proof_modal.dart';
+
+enum StatCardSemantic { neutral, owe, receive }
 
 class SplitBalancesTabView extends StatefulWidget {
   final SplitProvider splitProvider;
   final String currentUserId;
   final bool isMasked;
+  final String? groupName;
 
   const SplitBalancesTabView({
     super.key,
     required this.splitProvider,
     required this.currentUserId,
     required this.isMasked,
+    this.groupName,
   });
 
   @override
   State<SplitBalancesTabView> createState() => _SplitBalancesTabViewState();
 }
 
-class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
+class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  bool _wasSettled = false;
+  int _settledTransitionKey = 0;
+
+  bool _isUserSettled(SplitProvider provider, String userId) {
+    return provider.netSettlements
+        .where((s) => s.fromUserId == userId || s.toUserId == userId)
+        .isEmpty;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _wasSettled = _isUserSettled(widget.splitProvider, widget.currentUserId);
+  }
+
+  @override
+  void didUpdateWidget(covariant SplitBalancesTabView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final isCurrentlySettled = _isUserSettled(widget.splitProvider, widget.currentUserId);
+
+    if (!_wasSettled && isCurrentlySettled) {
+      // Transition from outstanding debts to settled: increment key so animation plays once
+      setState(() {
+        _settledTransitionKey++;
+        _wasSettled = true;
+      });
+    } else if (!isCurrentlySettled) {
+      _wasSettled = false;
+    }
+  }
   Future<void> _sendWhatsAppReminder({
     required String debtorName,
     required String debtorId,
@@ -85,7 +127,9 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = AppPalette.of(context);
     final splitProvider = widget.splitProvider;
     final currentUserId = widget.currentUserId;
     final isMasked = widget.isMasked;
@@ -106,12 +150,11 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
 
     final pendingSettlementsToVerify = splitProvider.pendingSettlementsToVerify;
 
-    return RefreshIndicator(
+    return RaqmifyRefreshIndicator(
       onRefresh: () => splitProvider.fetchGroupsAndData(currentUserId: currentUserId),
-      color: AppColors.deepEmerald,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        padding: EdgeInsets.fromLTRB(20, 16, 20, kContentBottomInset + MediaQuery.of(context).padding.bottom),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -130,8 +173,7 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
                   value: '${splitProvider.activeGroupsCount}',
                   subtitle: 'Total groups you belong to',
                   icon: AppIcons.groups,
-                  iconColor: isDark ? const Color(0xFF68D391) : const Color(0xFF0B3D34),
-                  isDarkCard: false,
+                  semantic: StatCardSemantic.neutral,
                 ),
                 _buildStatCard(
                   context: context,
@@ -139,8 +181,7 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
                   value: CurrencyFormatter.format(splitProvider.totalSharedSpend, isMasked: isMasked),
                   subtitle: 'All shared expenses',
                   icon: AppIcons.wallet,
-                  iconColor: const Color(0xFF16C79A),
-                  isDarkCard: true,
+                  semantic: StatCardSemantic.neutral,
                 ),
                 _buildStatCard(
                   context: context,
@@ -148,8 +189,7 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
                   value: CurrencyFormatter.format(amountYouOwe, isMasked: isMasked),
                   subtitle: '${allNetSettlements.where((s) => s.fromUserId == currentUserId).length} net debts due',
                   icon: Icons.arrow_outward_rounded,
-                  iconColor: const Color(0xFFD4AF6B),
-                  isDarkCard: true,
+                  semantic: StatCardSemantic.owe,
                 ),
                 _buildStatCard(
                   context: context,
@@ -157,8 +197,7 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
                   value: CurrencyFormatter.format(amountYoureOwed, isMasked: isMasked),
                   subtitle: '${pendingSettlementsToVerify.length} settlements to review',
                   icon: Icons.south_west_rounded,
-                  iconColor: const Color(0xFF16C79A),
-                  isDarkCard: false,
+                  semantic: StatCardSemantic.receive,
                 ),
               ],
             ),
@@ -182,12 +221,14 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
                       children: [
                         const Icon(Icons.pending_actions_rounded, color: AppColors.pendingOrange, size: 20),
                         const SizedBox(width: 8),
-                        Text(
-                          'Pending Settlements to Review (${pendingSettlementsToVerify.length})',
-                          style: GoogleFonts.outfit(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: isDark ? Colors.white : AppColors.darkInk,
+                        Expanded(
+                          child: Text(
+                            'Pending Settlements to Review (${pendingSettlementsToVerify.length})',
+                            style: GoogleFonts.outfit(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: palette.text,
+                            ),
                           ),
                         ),
                       ],
@@ -208,20 +249,20 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
                                     style: GoogleFonts.outfit(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
-                                      color: isDark ? Colors.white : AppColors.darkInk,
+                                      color: palette.text,
                                     ),
                                   ),
                                   Text(
                                     '${settlement.proof?.method ?? "Easypaisa"} • TID: ${settlement.proof?.transactionId.isNotEmpty == true ? settlement.proof!.transactionId : "Attached"}',
-                                    style: GoogleFonts.outfit(fontSize: 11, color: AppColors.textMuted),
+                                    style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
                                   ),
                                 ],
                               ),
                             ),
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.deepEmerald,
-                                foregroundColor: Colors.white,
+                                backgroundColor: palette.primary,
+                                foregroundColor: palette.onPrimary,
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               ),
@@ -249,24 +290,64 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
               children: [
                 const Icon(Icons.balance_rounded, color: AppColors.deepEmerald, size: 20),
                 const SizedBox(width: 8),
-                Text(
-                  'Simplified Net Balances',
-                  style: GoogleFonts.outfit(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: isDark ? Colors.white : AppColors.darkInk,
+                Expanded(
+                  child: Text(
+                    'Simplified Net Balances',
+                    style: GoogleFonts.outfit(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white : AppColors.darkInk,
+                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 12),
 
-            // Net Debts List from Server
-            if (userNetDebts.isEmpty)
-              const AppEmptyState(
-                icon: Icons.check_circle_outline_rounded,
-                title: 'You are all settled',
-                message: 'No outstanding balances in your groups.',
+            // Net Debts List from Server or Skeleton
+            if (widget.splitProvider.isLoading && userNetDebts.isEmpty)
+              const Column(
+                children: [
+                  SkeletonBalanceTile(),
+                  SizedBox(height: 12),
+                  SkeletonBalanceTile(),
+                ],
+              )
+            else if (userNetDebts.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      RaqmifySuccess(
+                        key: ValueKey('settled_$_settledTransitionKey'),
+                        size: 88,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'You are all settled',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.outfit(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: palette.text,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'No outstanding balances in your groups.',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.outfit(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w400,
+                          color: palette.secondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               )
             else
               ListView.separated(
@@ -279,22 +360,22 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
                   final isDebtor = net.fromUserId == currentUserId;
                   final isCreditor = net.toUserId == currentUserId;
 
-                  final cardBg = isDark
-                      ? (isDebtor ? const Color(0xFF282318) : (isCreditor ? const Color(0xFF162B24) : const Color(0xFF1E2826)))
-                      : (isDebtor ? const Color(0xFFFFFBEB) : (isCreditor ? const Color(0xFFF0FDF4) : Colors.white));
+                  final cardBg = palette.card;
+                  final cardBorder = Border.all(
+                    color: isDebtor
+                        ? palette.gold
+                        : (isCreditor
+                            ? palette.primary
+                            : palette.border),
+                    width: isDebtor || isCreditor ? 1.5 : 1.0,
+                  );
 
                   return Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: cardBg,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: isDebtor
-                            ? AppColors.pendingOrange.withValues(alpha: 0.3)
-                            : (isCreditor
-                                ? AppColors.successGreen.withValues(alpha: 0.3)
-                                : (isDark ? AppColors.darkBorder : AppColors.borderLight)),
-                      ),
+                      border: cardBorder,
                     ),
                     child: Column(
                       children: [
@@ -303,15 +384,19 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
                             CircleAvatar(
                               radius: 18,
                               backgroundColor: isDebtor
-                                  ? AppColors.pendingOrange.withValues(alpha: 0.2)
-                                  : AppColors.successGreen.withValues(alpha: 0.2),
+                                  ? palette.gold.withValues(alpha: 0.15)
+                                  : (isCreditor
+                                      ? palette.primary.withValues(alpha: 0.15)
+                                      : palette.border),
                               child: Text(
                                 (isDebtor ? net.toUser : net.fromUser).isNotEmpty
                                     ? (isDebtor ? net.toUser : net.fromUser)[0].toUpperCase()
                                     : '?',
                                 style: GoogleFonts.outfit(
                                   fontWeight: FontWeight.w700,
-                                  color: isDebtor ? AppColors.pendingOrange : AppColors.successGreen,
+                                  color: isDebtor
+                                      ? palette.goldText
+                                      : (isCreditor ? palette.primary : palette.text),
                                 ),
                               ),
                             ),
@@ -325,14 +410,14 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
                                     text: TextSpan(
                                       style: GoogleFonts.outfit(
                                         fontSize: 14,
-                                        color: isDark ? Colors.white : AppColors.darkInk,
+                                        color: palette.text,
                                       ),
                                       children: [
                                         TextSpan(
                                           text: isDebtor ? 'You' : net.fromUser,
                                           style: TextStyle(
                                             fontWeight: FontWeight.w700,
-                                            color: isDebtor ? AppColors.pendingOrange : (isDark ? Colors.white : AppColors.darkInk),
+                                            color: isDebtor ? palette.goldText : palette.text,
                                           ),
                                         ),
                                         const TextSpan(text: ' owe '),
@@ -340,7 +425,7 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
                                           text: isCreditor ? 'You' : net.toUser,
                                           style: TextStyle(
                                             fontWeight: FontWeight.w700,
-                                            color: isCreditor ? AppColors.successGreen : (isDark ? Colors.white : AppColors.darkInk),
+                                            color: isCreditor ? palette.primary : palette.text,
                                           ),
                                         ),
                                       ],
@@ -348,7 +433,13 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
                                   ),
                                   Text(
                                     isDebtor ? 'You need to pay' : (isCreditor ? 'To be received' : 'Mutual balance'),
-                                    style: GoogleFonts.outfit(fontSize: 11, color: AppColors.textMuted),
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: isDebtor
+                                          ? palette.goldText
+                                          : (isCreditor ? palette.primary : palette.secondary),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -359,7 +450,7 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
                               style: GoogleFonts.outfit(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
-                                color: isDebtor ? AppColors.pendingOrange : AppColors.successGreen,
+                                color: isDebtor ? palette.text : palette.primary,
                               ),
                             ),
                           ],
@@ -376,33 +467,14 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
                               // Debtor Actions
                               if (isDebtor) ...[
                                 if (net.hasPendingSettlement)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.pendingOrange.withValues(alpha: 0.15),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(AppIcons.time, size: 14, color: AppColors.pendingOrange),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          'Waiting for ${net.toUser} to verify',
-                                          style: GoogleFonts.outfit(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.pendingOrange,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                  StatusChip.underReview(
+                                    label: 'Waiting for ${net.toUser} to verify',
                                   )
                                 else
                                   ElevatedButton.icon(
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppColors.deepEmerald,
-                                      foregroundColor: Colors.white,
+                                      backgroundColor: palette.primary,
+                                      foregroundColor: palette.onPrimary,
                                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                     ),
@@ -415,13 +487,13 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
                                         currentUserId: currentUserId,
                                       );
                                     },
-                                    icon: const Icon(AppIcons.receipt, size: 15, color: Colors.white),
+                                    icon: Icon(AppIcons.receipt, size: 15, color: palette.onPrimary),
                                     label: Text(
                                       'Settle Balance',
                                       style: GoogleFonts.outfit(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
-                                        color: Colors.white,
+                                        color: palette.onPrimary,
                                       ),
                                     ),
                                   ),
@@ -432,8 +504,8 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
                                 if (net.hasPendingSettlement) ...[
                                   ElevatedButton.icon(
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppColors.deepEmerald,
-                                      foregroundColor: Colors.white,
+                                      backgroundColor: palette.primary,
+                                      foregroundColor: palette.onPrimary,
                                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                     ),
@@ -460,25 +532,42 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
                                         }
                                       }
                                     },
-                                    icon: const Icon(Icons.rate_review_rounded, size: 15, color: Colors.white),
+                                    icon: Icon(Icons.rate_review_rounded, size: 15, color: palette.onPrimary),
                                     label: Text(
                                       'Review Proof',
                                       style: GoogleFonts.outfit(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
-                                        color: Colors.white,
+                                        color: palette.onPrimary,
                                       ),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
                                 ],
                                 TextButton.icon(
-                                  onPressed: () => _sendWhatsAppReminder(
-                                    debtorName: net.fromUser,
-                                    debtorId: net.fromUserId,
-                                    amount: net.amount,
-                                    rawPhone: net.recipientPaymentDetails.phone,
-                                  ),
+                                  onPressed: () {
+                                    String resolvedGroupName = widget.groupName ?? '';
+                                    if (resolvedGroupName.isEmpty && net.breakdown.isNotEmpty) {
+                                      final expId = net.breakdown.first.expenseId;
+                                      final matchedExp = widget.splitProvider.groupExpenses
+                                          .where((e) => e.id == expId)
+                                          .firstOrNull;
+                                      if (matchedExp != null && matchedExp.groupName.isNotEmpty) {
+                                        resolvedGroupName = matchedExp.groupName;
+                                      }
+                                    }
+                                    if (resolvedGroupName.isEmpty && widget.splitProvider.groups.isNotEmpty) {
+                                      resolvedGroupName = widget.splitProvider.groups.first.name;
+                                    }
+
+                                    _sendWhatsAppReminder(
+                                      debtorName: net.fromUser,
+                                      debtorId: net.fromUserId,
+                                      amount: net.amount,
+                                      rawPhone: net.fromUserPhone,
+                                      groupName: resolvedGroupName,
+                                    );
+                                  },
                                   icon: const Icon(Icons.chat_bubble_outline_rounded, size: 15, color: Color(0xFF25D366)),
                                   label: Text(
                                     'Remind on WhatsApp',
@@ -510,27 +599,54 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
     required String value,
     required String subtitle,
     required IconData icon,
-    required Color iconColor,
-    required bool isDarkCard,
+    required StatCardSemantic semantic,
   }) {
+    final palette = AppPalette.of(context);
     final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDarkTheme
-        ? (isDarkCard ? const Color(0xFF1A3831) : const Color(0xFF1E2826))
-        : (isDarkCard ? const Color(0xFF07382E) : Colors.white);
 
-    final titleColor = isDarkTheme
-        ? (isDarkCard ? Colors.white70 : AppColors.textMuted)
-        : (isDarkCard ? Colors.white70 : AppColors.textMuted);
+    final Color cardBg;
+    final Border? cardBorder;
+    final Color titleColor;
+    final Color valColor;
+    final Color subtitleColor;
+    final Color iconColor;
 
-    final valColor = isDarkTheme
-        ? Colors.white
-        : (isDarkCard ? Colors.white : AppColors.darkInk);
+    switch (semantic) {
+      case StatCardSemantic.receive:
+        // Primary emerald treatment with onPrimary text where surface is filled
+        cardBg = palette.primary;
+        cardBorder = null;
+        titleColor = palette.onPrimary.withValues(alpha: 0.85);
+        valColor = palette.onPrimary;
+        subtitleColor = palette.onPrimary.withValues(alpha: 0.75);
+        iconColor = palette.onPrimary;
+        break;
+      case StatCardSemantic.owe:
+        // Gold accent chip/border with palette.text for amount (never gold-coloured text on light backgrounds)
+        cardBg = palette.card;
+        cardBorder = Border.all(color: palette.gold, width: 1.5);
+        titleColor = palette.goldText;
+        valColor = palette.text;
+        subtitleColor = palette.secondary;
+        iconColor = palette.gold;
+        break;
+      case StatCardSemantic.neutral:
+        // Plain card
+        cardBg = palette.card;
+        cardBorder = Border.all(color: palette.border);
+        titleColor = palette.secondary;
+        valColor = palette.text;
+        subtitleColor = palette.secondary;
+        iconColor = palette.secondary;
+        break;
+    }
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: cardBg,
         borderRadius: BorderRadius.circular(18),
+        border: cardBorder,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDarkTheme ? 0.2 : 0.04),
@@ -546,14 +662,19 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                title,
-                style: GoogleFonts.outfit(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: titleColor,
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: titleColor,
+                  ),
                 ),
               ),
+              const SizedBox(width: 4),
               Icon(icon, size: 20, color: iconColor),
             ],
           ),
@@ -570,8 +691,8 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.outfit(
-              fontSize: 11,
-              color: isDarkCard ? Colors.white60 : AppColors.textMuted,
+              fontSize: 12,
+              color: subtitleColor,
             ),
           ),
         ],

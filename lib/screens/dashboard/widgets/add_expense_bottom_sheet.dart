@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/money_input_formatter.dart';
+import '../../../core/widgets/raqmify_motion.dart';
 import '../../../models/expense_model.dart';
 import '../../../providers/expense_provider.dart';
 
@@ -46,6 +49,7 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
   String _selectedCategory = 'Food';
   String _selectedPaymentMethod = 'Cash';
   DateTime _selectedDate = DateTime.now();
+  bool _isSaving = false;
 
   final List<String> _categories = [
     'Food',
@@ -91,6 +95,7 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
   }
 
   void _pickDate() async {
+    final palette = AppPalette.of(context);
     final picked = await showDatePicker(
       context: context,
       initialDate: _selectedDate,
@@ -99,11 +104,13 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppColors.deepEmerald,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: AppColors.darkInk,
+            colorScheme: Theme.of(context).colorScheme.copyWith(
+              primary: palette.primary,
+              onPrimary: palette.onPrimary,
+              surface: palette.card,
+              onSurface: palette.text,
+              error: palette.error,
+              onError: palette.onPrimary,
             ),
           ),
           child: child!,
@@ -115,74 +122,85 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
     }
   }
 
-  void _saveExpense() {
+  Future<void> _saveExpense() async {
     if (!_formKey.currentState!.validate()) return;
 
+    final palette = AppPalette.of(context);
     final amount = MoneyInputFormatter.parseDouble(_amountController.text);
     if (amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid amount'),
-          backgroundColor: AppColors.errorRed,
+        SnackBar(
+          content: const Text('Please enter a valid amount'),
+          backgroundColor: palette.error,
         ),
       );
       return;
     }
 
+    setState(() => _isSaving = true);
     final isEditing = widget.expenseToEdit != null;
     final expProvider = Provider.of<ExpenseProvider>(context, listen: false);
 
-    if (isEditing) {
-      expProvider.updateExpense(
-        id: widget.expenseToEdit!.id,
-        title: _titleController.text.trim(),
-        amount: amount,
-        category: _selectedCategory,
-        date: _selectedDate,
-        paymentMethod: _selectedPaymentMethod,
-        notes: _notesController.text.trim(),
-      );
+    try {
+      if (isEditing) {
+        await expProvider.updateExpense(
+          id: widget.expenseToEdit!.id,
+          title: _titleController.text.trim(),
+          amount: amount,
+          category: _selectedCategory,
+          date: _selectedDate,
+          paymentMethod: _selectedPaymentMethod,
+          notes: _notesController.text.trim(),
+        );
 
-      Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Updated "${_titleController.text.trim()}" (Rs $amount)',
-            style: GoogleFonts.outfit(fontWeight: FontWeight.w500),
+        unawaited(HapticFeedback.lightImpact());
+        if (!mounted) return;
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Updated "${_titleController.text.trim()}" (Rs $amount)',
+              style: GoogleFonts.outfit(fontWeight: FontWeight.w500, color: palette.onPrimary),
+            ),
+            backgroundColor: palette.primary,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
-          backgroundColor: AppColors.deepEmerald,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      );
-    } else {
-      expProvider.addExpense(
-        title: _titleController.text.trim(),
-        amount: amount,
-        category: _selectedCategory,
-        date: _selectedDate,
-        paymentMethod: _selectedPaymentMethod,
-        notes: _notesController.text.trim(),
-      );
+        );
+      } else {
+        await expProvider.addExpense(
+          title: _titleController.text.trim(),
+          amount: amount,
+          category: _selectedCategory,
+          date: _selectedDate,
+          paymentMethod: _selectedPaymentMethod,
+          notes: _notesController.text.trim(),
+        );
 
-      Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Added "${_titleController.text.trim()}" (Rs $amount)',
-            style: GoogleFonts.outfit(fontWeight: FontWeight.w500),
+        unawaited(HapticFeedback.lightImpact());
+        if (!mounted) return;
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Added "${_titleController.text.trim()}" (Rs $amount)',
+              style: GoogleFonts.outfit(fontWeight: FontWeight.w500, color: palette.onPrimary),
+            ),
+            backgroundColor: palette.primary,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
-          backgroundColor: AppColors.deepEmerald,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      );
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final palette = AppPalette.of(context);
 
     return Container(
       padding: EdgeInsets.only(
@@ -191,9 +209,9 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
         right: 20,
         bottom: bottomInset + 24,
       ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: palette.card,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SingleChildScrollView(
         child: Form(
@@ -208,7 +226,7 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
                   width: 48,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.borderLight,
+                    color: palette.border,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -224,11 +242,12 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
                     style: GoogleFonts.outfit(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.darkInk,
+                      color: palette.text,
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: AppColors.textMuted),
+                    tooltip: 'Close',
+                    icon: Icon(Icons.close, color: palette.secondary),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -239,9 +258,9 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: AppColors.offWhite,
+                  color: palette.inputFill,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.borderLight),
+                  border: Border.all(color: palette.border),
                 ),
                 child: Row(
                   children: [
@@ -250,7 +269,7 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
                       style: GoogleFonts.outfit(
                         fontSize: 24,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.deepEmerald,
+                        color: palette.primary,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -262,7 +281,7 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
                         style: GoogleFonts.outfit(
                           fontSize: 28,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.darkInk,
+                          color: palette.text,
                         ),
                         decoration: const InputDecoration(
                           hintText: '0.00',
@@ -290,15 +309,15 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
                 style: GoogleFonts.outfit(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.darkInk,
+                  color: palette.text,
                 ),
               ),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _titleController,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'e.g. Dinner, Rent, Metro bus',
-                  prefixIcon: Icon(Icons.edit_note_rounded, color: AppColors.deepEmerald),
+                  prefixIcon: Icon(Icons.edit_note_rounded, color: palette.primary),
                 ),
                 validator: (val) {
                   if (val == null || val.trim().isEmpty) return 'Please enter title';
@@ -313,37 +332,50 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
                 style: GoogleFonts.outfit(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.darkInk,
+                  color: palette.text,
                 ),
               ),
               const SizedBox(height: 8),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: _categories.map((cat) {
-                    final isSelected = _selectedCategory == cat;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text(cat),
-                        selected: isSelected,
-                        onSelected: (selected) {
-                          if (selected) setState(() => _selectedCategory = cat);
-                        },
-                        selectedColor: AppColors.deepEmerald,
-                        labelStyle: GoogleFonts.outfit(
-                          color: isSelected ? Colors.white : AppColors.darkInk,
-                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                          fontSize: 13,
+              ShaderMask(
+                shaderCallback: (Rect bounds) {
+                  return const LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [Colors.black, Colors.black, Colors.transparent],
+                    stops: [0.0, 0.90, 1.0],
+                  ).createShader(bounds);
+                },
+                blendMode: BlendMode.dstIn,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.only(right: 24),
+                  child: Row(
+                    children: _categories.map((cat) {
+                      final isSelected = _selectedCategory == cat;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          materialTapTargetSize: MaterialTapTargetSize.padded,
+                          label: Text(cat),
+                          selected: isSelected,
+                          onSelected: (selected) {
+                            if (selected) setState(() => _selectedCategory = cat);
+                          },
+                          selectedColor: palette.primary,
+                          labelStyle: GoogleFonts.outfit(
+                            color: isSelected ? palette.onPrimary : palette.text,
+                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                            fontSize: 13,
+                          ),
+                          backgroundColor: palette.inputFill,
+                          side: BorderSide(
+                            color: isSelected ? palette.primary : palette.border,
+                          ),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
-                        backgroundColor: AppColors.offWhite,
-                        side: BorderSide(
-                          color: isSelected ? AppColors.deepEmerald : AppColors.borderLight,
-                        ),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                    );
-                  }).toList(),
+                      );
+                    }).toList(),
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -360,27 +392,28 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
                           style: GoogleFonts.outfit(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.darkInk,
+                            color: palette.text,
                           ),
                         ),
                         const SizedBox(height: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: palette.inputFill,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.borderLight),
+                            border: Border.all(color: palette.border),
                           ),
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<String>(
                               value: _selectedPaymentMethod,
+                              dropdownColor: palette.card,
                               isExpanded: true,
                               items: _paymentMethods.map((pm) {
                                 return DropdownMenuItem(
                                   value: pm,
                                   child: Text(
                                     pm,
-                                    style: GoogleFonts.outfit(fontSize: 14),
+                                    style: GoogleFonts.outfit(fontSize: 14, color: palette.text),
                                   ),
                                 );
                               }).toList(),
@@ -403,7 +436,7 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
                           style: GoogleFonts.outfit(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.darkInk,
+                            color: palette.text,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -413,17 +446,21 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: palette.inputFill,
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: AppColors.borderLight),
+                              border: Border.all(color: palette.border),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.calendar_today, size: 16, color: AppColors.deepEmerald),
+                                Icon(Icons.calendar_today, size: 16, color: palette.primary),
                                 const SizedBox(width: 8),
                                 Text(
                                   DateFormat('dd MMM yyyy').format(_selectedDate),
-                                  style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w500),
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: palette.text,
+                                  ),
                                 ),
                               ],
                             ),
@@ -442,7 +479,7 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
                 style: GoogleFonts.outfit(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.darkInk,
+                  color: palette.text,
                 ),
               ),
               const SizedBox(height: 6),
@@ -459,20 +496,22 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: _saveExpense,
+                  onPressed: _isSaving ? null : _saveExpense,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.deepEmerald,
+                    backgroundColor: palette.primary,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
-                  child: Text(
-                    widget.expenseToEdit != null ? 'Update Expense' : 'Save Expense',
-                    style: GoogleFonts.outfit(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
+                  child: _isSaving
+                      ? const RaqmifyLoader(size: 20)
+                      : Text(
+                          widget.expenseToEdit != null ? 'Update Expense' : 'Save Expense',
+                          style: GoogleFonts.outfit(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: palette.onPrimary,
+                          ),
+                        ),
                 ),
               ),
             ],

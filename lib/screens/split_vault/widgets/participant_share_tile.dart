@@ -117,7 +117,7 @@ class ParticipantShareTile extends StatelessWidget {
                   Text(
                     'Payer (You paid)',
                     style: GoogleFonts.outfit(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: AppColors.teal,
                       fontWeight: FontWeight.w600,
                     ),

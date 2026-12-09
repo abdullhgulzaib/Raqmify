@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/widgets/app_empty_state.dart';
+import '../../core/widgets/raqmify_motion.dart';
 import '../../providers/analytics_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/expense_provider.dart';
@@ -22,7 +26,6 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final expenseProvider = Provider.of<ExpenseProvider>(context);
     final analyticsProvider = Provider.of<AnalyticsProvider>(context);
     final authProvider = Provider.of<AuthProvider>(context);
@@ -31,27 +34,38 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
     final breakdown = analyticsProvider.getCategoryBreakdown(expenseProvider.expenses);
     final totalSpend = expenseProvider.currentMonthTotal;
 
-    final cardBg = isDark ? const Color(0xFF1E2826) : Colors.white;
-    final textColor = isDark ? Colors.white : const Color(0xFF101817);
-    final borderColor = isDark ? AppColors.darkBorder : const Color(0xFFE2EAE5);
+    final palette = AppPalette.of(context);
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF121B19) : AppColors.offWhite,
+      backgroundColor: palette.background,
       appBar: AppBar(
         title: Text(
           'Expense Analytics',
           style: GoogleFonts.outfit(
             fontSize: 20,
             fontWeight: FontWeight.w700,
-            color: textColor,
+            color: palette.text,
           ),
         ),
         actions: [
           IconButton(
-            icon: Icon(
-              isMasked ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-              color: isMasked ? AppColors.mutedGold : (isDark ? const Color(0xFF68D391) : const Color(0xFF0B3D34)),
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            icon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RaqmifyPrivacyMark(
+                  revealed: !isMasked,
+                  size: 24,
+                ),
+                const SizedBox(width: 6),
+                Icon(
+                  isMasked ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                  color: isMasked ? palette.gold : palette.primary,
+                  size: 20,
+                ),
+              ],
             ),
+            tooltip: 'Toggle privacy mask',
             onPressed: () async {
               if (isMasked && authProvider.hasPin) {
                 final verified = await SecurityVerificationModal.verify(
@@ -60,9 +74,11 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                   subtitle: 'Scan fingerprint or enter PIN to reveal balance',
                 );
                 if (verified) {
+                  unawaited(HapticFeedback.selectionClick());
                   await authProvider.togglePrivacyMask(force: true);
                 }
               } else {
+                unawaited(HapticFeedback.selectionClick());
                 await authProvider.togglePrivacyMask();
               }
             },
@@ -81,7 +97,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
               ),
             )
           : SingleChildScrollView(
-              padding: const EdgeInsets.only(left: 20, right: 20, top: 12, bottom: 88),
+              padding: EdgeInsets.only(left: 20, right: 20, top: 12, bottom: kContentBottomInset + MediaQuery.of(context).padding.bottom),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -90,9 +106,9 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 18),
                     decoration: BoxDecoration(
-                      color: cardBg,
+                      color: palette.card,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: borderColor),
+                      border: Border.all(color: palette.border),
                     ),
                     child: Column(
                       children: [
@@ -101,7 +117,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                           style: GoogleFonts.outfit(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: textColor,
+                            color: palette.text,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -109,7 +125,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                           'Category breakdown for the current period',
                           style: GoogleFonts.outfit(
                             fontSize: 12,
-                            color: isDark ? Colors.white70 : const Color(0xFF61716D),
+                            color: palette.secondary,
                           ),
                         ),
                         const SizedBox(height: 18),
@@ -160,9 +176,9 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                                   Text(
                                     'TOTAL SPEND',
                                     style: GoogleFonts.outfit(
-                                      fontSize: 10.5,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w600,
-                                      color: isDark ? Colors.white60 : const Color(0xFF61716D),
+                                      color: palette.secondary,
                                       letterSpacing: 0.6,
                                     ),
                                   ),
@@ -172,7 +188,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                                     style: GoogleFonts.outfit(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w800,
-                                      color: isDark ? const Color(0xFF68D391) : const Color(0xFF0B3D34),
+                                      color: palette.primary,
                                     ),
                                   ),
                                 ],
@@ -192,9 +208,9 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: cardBg,
+                        color: palette.card,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: borderColor),
+                        border: Border.all(color: palette.border),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -202,12 +218,12 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF16322B) : const Color(0xFFE8F5F2),
+                              color: palette.primary.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Icon(
                               Icons.insights_rounded,
-                              color: isDark ? const Color(0xFF68D391) : const Color(0xFF0B3D34),
+                              color: palette.primary,
                               size: 20,
                             ),
                           ),
@@ -221,7 +237,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                                   style: GoogleFonts.outfit(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
-                                    color: isDark ? const Color(0xFF68D391) : const Color(0xFF0B3D34),
+                                    color: palette.primary,
                                   ),
                                 ),
                                 const SizedBox(height: 3),
@@ -229,7 +245,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                                   '${breakdown.first.category} represents ${breakdown.first.percentage.toStringAsFixed(1)}% (${CurrencyFormatter.format(breakdown.first.totalAmount, isMasked: isMasked)}) of your total spending.',
                                   style: GoogleFonts.outfit(
                                     fontSize: 12,
-                                    color: isDark ? Colors.white70 : const Color(0xFF61716D),
+                                    color: palette.secondary,
                                     height: 1.4,
                                   ),
                                 ),
@@ -248,7 +264,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                     style: GoogleFonts.outfit(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
-                      color: textColor,
+                      color: palette.text,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -266,12 +282,12 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                         duration: const Duration(milliseconds: 200),
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: cardBg,
+                          color: palette.card,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: isTouched
                                 ? cat.color
-                                : borderColor,
+                                : palette.border,
                             width: isTouched ? 1.5 : 1,
                           ),
                         ),
@@ -294,7 +310,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                                     style: GoogleFonts.outfit(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
-                                      color: textColor,
+                                      color: palette.text,
                                     ),
                                   ),
                                 ),
@@ -303,7 +319,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                                   style: GoogleFonts.outfit(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
-                                    color: isDark ? Colors.white70 : const Color(0xFF61716D),
+                                    color: palette.secondary,
                                   ),
                                 ),
                                 const SizedBox(width: 10),
@@ -312,7 +328,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                                   style: GoogleFonts.outfit(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
-                                    color: isDark ? const Color(0xFF68D391) : const Color(0xFF0B3D34),
+                                    color: palette.primary,
                                   ),
                                 ),
                               ],
@@ -322,7 +338,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                               borderRadius: BorderRadius.circular(4),
                               child: LinearProgressIndicator(
                                 value: cat.percentage / 100,
-                                backgroundColor: isDark ? Colors.black26 : const Color(0xFFE2EAE5),
+                                backgroundColor: palette.border,
                                 color: cat.color,
                                 minHeight: 5,
                               ),

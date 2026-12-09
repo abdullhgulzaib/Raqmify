@@ -99,7 +99,7 @@ class CompactAccountDropdown extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.outfit(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: textEmailColor,
                       ),
                     ),

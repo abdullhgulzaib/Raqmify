@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -75,11 +74,12 @@ class RaqmifyApp extends StatelessWidget {
             },
             builder: (context, child) {
               final isDark = Theme.of(context).brightness == Brightness.dark;
+              final palette = AppPalette.of(context);
               return AnnotatedRegion<SystemUiOverlayStyle>(
                 value: SystemUiOverlayStyle(
                   statusBarColor: Colors.transparent,
                   statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-                  systemNavigationBarColor: isDark ? const Color(0xFF182220) : Colors.white,
+                  systemNavigationBarColor: palette.background,
                   systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
                 ),
                 child: child ?? const SizedBox.shrink(),

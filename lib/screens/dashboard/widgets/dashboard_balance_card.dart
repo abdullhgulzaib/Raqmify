@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_icons.dart';
-import '../../../core/utils/currency_formatter.dart';
+import '../../../core/widgets/raqmify_motion.dart';
 import '../../auth/widgets/security_verification_modal.dart';
+import 'count_up_currency_text.dart';
 
 class DashboardBalanceCard extends StatelessWidget {
   final double monthTotal;
@@ -60,10 +63,21 @@ class DashboardBalanceCard extends StatelessWidget {
               IconButton(
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48), // U2
-                icon: Icon(
-                  isPrivacyMasked ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-                  color: Colors.white.withValues(alpha: 0.85),
-                  size: 22,
+                tooltip: isPrivacyMasked ? 'Show balances' : 'Hide balances',
+                icon: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RaqmifyPrivacyMark(
+                      revealed: !isPrivacyMasked,
+                      size: 24,
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      isPrivacyMasked ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                      color: Colors.white.withValues(alpha: 0.85),
+                      size: 20,
+                    ),
+                  ],
                 ),
                 onPressed: () async {
                   if (isPrivacyMasked) {
@@ -72,8 +86,12 @@ class DashboardBalanceCard extends StatelessWidget {
                       title: 'Unmask Financials',
                       subtitle: 'Enter PIN to reveal balance details',
                     );
-                    if (verified) onToggleMask();
+                    if (verified) {
+                      unawaited(HapticFeedback.selectionClick());
+                      onToggleMask();
+                    }
                   } else {
+                    unawaited(HapticFeedback.selectionClick());
                     onToggleMask();
                   }
                 },
@@ -83,8 +101,9 @@ class DashboardBalanceCard extends StatelessWidget {
           const SizedBox(height: 6),
 
           // Row 2: Spend Amount
-          Text(
-            CurrencyFormatter.format(monthTotal, isMasked: isPrivacyMasked),
+          CountUpCurrencyText(
+            amount: monthTotal,
+            isMasked: isPrivacyMasked,
             style: GoogleFonts.outfit(
               fontSize: 34,
               fontWeight: FontWeight.w800,
@@ -107,8 +126,10 @@ class DashboardBalanceCard extends StatelessWidget {
               children: [
                 const Icon(AppIcons.trendUp, size: 14, color: AppColors.teal),
                 const SizedBox(width: 6),
-                Text(
-                  'Daily Average: ${CurrencyFormatter.format(dynamicDailyAvg, isMasked: isPrivacyMasked)}',
+                CountUpCurrencyText(
+                  amount: dynamicDailyAvg,
+                  isMasked: isPrivacyMasked,
+                  prefix: 'Daily Average: ',
                   style: GoogleFonts.outfit(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w500,
@@ -173,12 +194,16 @@ class DashboardBalanceCard extends StatelessWidget {
           children: [
             Icon(icon, size: 16, color: Colors.white),
             const SizedBox(width: 6),
-            Text(
-              label,
-              style: GoogleFonts.outfit(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.outfit(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],

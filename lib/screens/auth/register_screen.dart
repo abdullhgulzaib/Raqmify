@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/network/result.dart';
+import '../../core/widgets/raqmify_action.dart';
+import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/expense_provider.dart';
 import '../../providers/notification_provider.dart';
@@ -72,10 +75,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
 
     final auth = Provider.of<AuthProvider>(context, listen: false);
-    final result = await auth.register(name, email, password);
+    Result<UserModel>? result;
+    final ok = await runWithRise(
+      context,
+      () async {
+        result = await auth.register(name, email, password);
+        return result?.isSuccess ?? false;
+      },
+      message: 'Creating account',
+      showSuccess: false,
+    );
 
     if (!mounted) return;
-    if (result.isSuccess) {
+    if (ok && (result?.isSuccess ?? false)) {
       // Clear all cached provider data so new account starts fresh with zero cross-account leakage
       final expenseProvider = Provider.of<ExpenseProvider>(context, listen: false);
       final splitProvider = Provider.of<SplitProvider>(context, listen: false);
@@ -99,7 +111,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result.failureOrNull?.message ?? 'Registration failed'),
+          content: Text(result?.failureOrNull?.message ?? 'Registration failed'),
           backgroundColor: AppColors.errorRed,
         ),
       );
@@ -261,6 +273,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 color: AppColors.textMuted,
                               ),
                               suffixIcon: IconButton(
+                                tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                                 icon: Icon(
                                   _obscurePassword
                                       ? Icons.visibility_off_outlined
@@ -294,6 +307,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 color: AppColors.textMuted,
                               ),
                               suffixIcon: IconButton(
+                                tooltip: _obscureConfirmPassword ? 'Show password' : 'Hide password',
                                 icon: Icon(
                                   _obscureConfirmPassword
                                       ? Icons.visibility_off_outlined

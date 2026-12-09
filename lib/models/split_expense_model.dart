@@ -172,38 +172,44 @@ class SplitExpenseModel {
   }
 
   factory SplitExpenseModel.fromJson(Map<String, dynamic> json) {
-    var rawSplits = (json['splits'] ?? json['participants']) as List<dynamic>? ?? [];
+    final Map<String, dynamic> data = (json['expense'] is Map<String, dynamic>)
+        ? json['expense'] as Map<String, dynamic>
+        : (json['data'] is Map<String, dynamic> && json['_id'] == null && json['id'] == null
+            ? json['data'] as Map<String, dynamic>
+            : json);
+
+    var rawSplits = (data['splits'] ?? data['participants']) as List<dynamic>? ?? [];
     List<SplitMemberShare> parsedSplits = rawSplits
         .map((s) => SplitMemberShare.fromJson(s as Map<String, dynamic>))
         .toList();
 
     DateTime parsedDate;
     try {
-      parsedDate = json['date'] != null ? DateTime.parse(json['date']) : DateTime.now();
+      parsedDate = data['date'] != null ? DateTime.parse(data['date']) : DateTime.now();
     } catch (_) {
       parsedDate = DateTime.now();
     }
 
-    String uid = extractId(json['paidByUserId']);
+    String uid = extractId(data['paidByUserId']);
     if (uid.isEmpty) {
-      uid = extractId(json['paidBy']);
+      uid = extractId(data['paidBy']);
     }
 
-    String gid = extractId(json['groupId']);
+    String gid = extractId(data['groupId']);
 
     return SplitExpenseModel(
-      id: extractId(json['_id']).isNotEmpty ? extractId(json['_id']) : extractId(json['id']),
-      title: json['title'] ?? 'Shared Expense',
-      totalAmount: (json['totalAmount'] is num) ? (json['totalAmount'] as num).toDouble() : 0.0,
-      category: json['category'] ?? 'Food',
+      id: extractId(data['_id']).isNotEmpty ? extractId(data['_id']) : extractId(data['id']),
+      title: data['title'] ?? 'Shared Expense',
+      totalAmount: (data['totalAmount'] is num) ? (data['totalAmount'] as num).toDouble() : 0.0,
+      category: data['category'] ?? 'Food',
       paidByUserId: uid,
-      paidByName: json['paidByName'] ?? (json['paidBy'] is Map ? json['paidBy']['name'] ?? '' : ''),
+      paidByName: data['paidByName'] ?? (data['paidBy'] is Map ? data['paidBy']['name'] ?? '' : ''),
       groupId: gid.isNotEmpty ? gid : null,
-      groupName: json['groupName'] ?? (json['groupId'] is Map ? json['groupId']['name'] ?? '' : ''),
-      splitType: json['splitType'] ?? 'Equal',
+      groupName: data['groupName'] ?? (data['groupId'] is Map ? data['groupId']['name'] ?? '' : ''),
+      splitType: data['splitType'] ?? 'Equal',
       date: parsedDate,
-      notes: json['notes'] ?? '',
-      isFullySettled: json['isFullySettled'] ?? false,
+      notes: data['notes'] ?? '',
+      isFullySettled: data['isFullySettled'] ?? false,
       splits: parsedSplits,
     );
   }

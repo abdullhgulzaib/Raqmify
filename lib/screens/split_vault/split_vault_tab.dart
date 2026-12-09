@@ -1,10 +1,16 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_icons.dart';
 import '../../core/network/result.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/raqmify_action.dart';
+import '../../core/widgets/raqmify_motion.dart';
+import '../../models/group_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/split_provider.dart';
 import '../auth/widgets/security_verification_modal.dart';
@@ -113,19 +119,40 @@ class _SplitVaultTabState extends State<SplitVaultTab> with SingleTickerProvider
                   final currentUserName = user?.name ?? 'User';
                   final currentUserEmail = user?.email ?? '';
 
-                  final result = await Provider.of<SplitProvider>(context, listen: false).joinGroupByInviteCode(
-                    inviteCode: code,
-                    userId: currentUserId,
-                    userName: currentUserName,
-                    userEmail: currentUserEmail,
+                  Result<GroupModel>? result;
+                  final ok = await runWithRise(
+                    ctx,
+                    () async {
+                      result = await Provider.of<SplitProvider>(context, listen: false).joinGroupByInviteCode(
+                        inviteCode: code,
+                        userId: currentUserId,
+                        userName: currentUserName,
+                        userEmail: currentUserEmail,
+                      );
+                      return result is Success;
+                    },
+                    message: 'Joining group',
+                    showSuccess: true,
                   );
-                  final success = result is Success;
+                  final success = ok && (result is Success);
                   if (ctx.mounted) Navigator.pop(ctx);
                   if (mounted) {
+                    final palette = AppPalette.of(context);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text(success ? 'Joined group with code $code!' : 'Group code not found or invalid format.'),
-                        backgroundColor: success ? AppColors.deepEmerald : AppColors.errorRed,
+                        content: Text(
+                          success ? 'Joined group with code $code!' : 'Group code not found or invalid format.',
+                          style: TextStyle(
+                            color: success ? palette.text : Colors.white,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        backgroundColor: success ? palette.card : palette.error,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(color: success ? palette.border : palette.error),
+                        ),
+                        behavior: SnackBarBehavior.floating,
                       ),
                     );
                   }
@@ -248,12 +275,20 @@ class _SplitVaultTabState extends State<SplitVaultTab> with SingleTickerProvider
                         ? user!.id
                         : (kDebugMode && auth.isDemoUser ? 'demo_user_101' : '');
                     final currentUserName = user?.name.isNotEmpty == true ? user!.name : 'Living Group';
-                    await Provider.of<SplitProvider>(context, listen: false).createGroup(
-                      name: name,
-                      description: descController.text.trim(),
-                      category: category,
-                      currentUserId: currentUserId,
-                      currentUserName: currentUserName,
+                    await runWithRise(
+                      ctx,
+                      () async {
+                        final res = await Provider.of<SplitProvider>(context, listen: false).createGroup(
+                          name: name,
+                          description: descController.text.trim(),
+                          category: category,
+                          currentUserId: currentUserId,
+                          currentUserName: currentUserName,
+                        );
+                        return res is Success;
+                      },
+                      message: 'Creating group',
+                      showSuccess: true,
                     );
                     if (ctx.mounted) Navigator.pop(ctx);
                   }
@@ -269,16 +304,16 @@ class _SplitVaultTabState extends State<SplitVaultTab> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final authProvider = Provider.of<AuthProvider>(context);
     final splitProvider = Provider.of<SplitProvider>(context);
 
     final currentUserId = authProvider.currentUser?.id ??
         (kDebugMode && authProvider.isDemoUser ? 'demo_user_101' : '');
     final isMasked = authProvider.isPrivacyMasked;
+    final palette = AppPalette.of(context);
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF121B19) : AppColors.offWhite,
+      backgroundColor: palette.background,
       appBar: AppBar(
         title: Text(
           'Split Vault',
@@ -286,9 +321,20 @@ class _SplitVaultTabState extends State<SplitVaultTab> with SingleTickerProvider
         ),
         actions: [
           IconButton(
-            icon: Icon(
-              isMasked ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-              size: 20,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            icon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RaqmifyPrivacyMark(
+                  revealed: !isMasked,
+                  size: 24,
+                ),
+                const SizedBox(width: 6),
+                Icon(
+                  isMasked ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                  size: 20,
+                ),
+              ],
             ),
             tooltip: 'Toggle privacy mask',
             onPressed: () async {
@@ -299,13 +345,16 @@ class _SplitVaultTabState extends State<SplitVaultTab> with SingleTickerProvider
                   subtitle: 'Scan fingerprint or enter PIN to reveal balance',
                 );
                 if (verified) {
+                  unawaited(HapticFeedback.selectionClick());
                   await authProvider.togglePrivacyMask(force: true);
                 }
               } else {
+                unawaited(HapticFeedback.selectionClick());
                 await authProvider.togglePrivacyMask();
               }
             },
           ),
+          const SizedBox(width: 4),
         ],
         bottom: TabBar(
           controller: _tabController,

@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../core/constants/app_colors.dart';
+import '../core/theme/app_palette.dart';
+import '../core/widgets/glass_nav_bar.dart';
 import '../providers/auth_provider.dart';
 import '../providers/expense_provider.dart';
 import '../providers/split_provider.dart';
+import '../providers/theme_provider.dart';
 import 'auth/widgets/security_verification_modal.dart';
 import 'dashboard/dashboard_tab.dart';
 import 'dashboard/widgets/add_expense_bottom_sheet.dart';
@@ -118,6 +120,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+
     final List<Widget> screens = [
       DashboardTab(
         onNavigateToExpenses: () => setState(() => _currentIndex = 1),
@@ -131,7 +135,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.offWhite,
+      extendBody: true,
       body: IndexedStack(
         index: _currentIndex,
         children: screens,
@@ -139,56 +143,49 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       // Decoupled Context-Aware Floating Action Button on Bottom-Right
       floatingActionButton: _buildFloatingActionButton(),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      // Restored Standard Clean White Bottom Navigation Bar
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 20,
-              offset: const Offset(0, -4),
-            ),
-          ],
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: _onTabTapped,
-          backgroundColor: Colors.white,
-          selectedItemColor: AppColors.deepEmerald,
-          unselectedItemColor: AppColors.textMuted,
-          selectedLabelStyle: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.w700),
-          unselectedLabelStyle: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.w500),
-          type: BottomNavigationBarType.fixed,
-          elevation: 0,
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.dashboard_rounded),
-              label: 'Dashboard',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.receipt_long_rounded),
-              label: 'Expenses',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.pie_chart_rounded),
-              label: 'Analytics',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.group_work_rounded),
-              label: 'SplitVault',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.settings_rounded),
-              label: 'Settings',
-            ),
-          ],
-        ),
+      // Floating Emerald Glass Bar
+      bottomNavigationBar: GlassNavBar(
+        style: GlassNavStyle.emerald,
+        reduceTransparency: themeProvider.reduceTransparency,
+        currentIndex: _currentIndex,
+        onTap: _onTabTapped,
+        items: const [
+          GlassNavItem(
+            icon: Icons.dashboard_outlined,
+            selectedIcon: Icons.dashboard_rounded,
+            label: 'Dashboard',
+          ),
+          GlassNavItem(
+            icon: Icons.receipt_long_outlined,
+            selectedIcon: Icons.receipt_long_rounded,
+            label: 'Expenses',
+          ),
+          GlassNavItem(
+            icon: Icons.pie_chart_outline_rounded,
+            selectedIcon: Icons.pie_chart_rounded,
+            label: 'Analytics',
+          ),
+          GlassNavItem(
+            icon: Icons.group_work_outlined,
+            selectedIcon: Icons.group_work_rounded,
+            label: 'SplitVault',
+          ),
+          GlassNavItem(
+            icon: Icons.settings_outlined,
+            selectedIcon: Icons.settings_rounded,
+            label: 'Settings',
+          ),
+        ],
       ),
     );
   }
 
   Widget? _buildFloatingActionButton() {
+    // Hide FAB on Settings tab so it doesn't obstruct export and security buttons
+    if (_currentIndex == 4) {
+      return null;
+    }
+    final palette = AppPalette.of(context);
     // For SplitVaultTab (index 3), show dedicated single "Split Expense" extended FAB with split icon.
     // There is no separate or overlapping + button.
     if (_currentIndex == 3) {
@@ -209,8 +206,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
           if (!mounted) return;
           await CreateSplitExpenseBottomSheet.show(context);
         },
-        backgroundColor: AppColors.deepEmerald,
-        foregroundColor: Colors.white,
+        backgroundColor: palette.primary,
+        foregroundColor: palette.onPrimary,
         icon: const Icon(Icons.call_split_rounded),
         label: Text(
           'Split Expense',
@@ -218,49 +215,53 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         ),
       );
     }
-    return GestureDetector(
-      onTap: () async {
-        await HapticFeedback.lightImpact();
+    return Semantics(
+      label: 'Add expense',
+      button: true,
+      child: GestureDetector(
+        onTap: () async {
+          await HapticFeedback.lightImpact();
 
-        if (!mounted) return;
-        final authProvider = Provider.of<AuthProvider>(context, listen: false);
+          if (!mounted) return;
+          final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
-        // If Privacy Vault is locked/masked, verify once to unlock
-        if (authProvider.isPrivacyMasked && authProvider.hasPin) {
-          final verified = await SecurityVerificationModal.verify(
-            context,
-            title: 'Authorize New Expense',
-            subtitle: 'Scan fingerprint or enter PIN to continue',
-          );
-          if (!verified || !mounted) return;
-          // Unlock privacy vault so subsequent expense additions don't prompt PIN repeatedly
-          await authProvider.togglePrivacyMask(force: true);
-        }
+          // If Privacy Vault is locked/masked, verify once to unlock
+          if (authProvider.isPrivacyMasked && authProvider.hasPin) {
+            final verified = await SecurityVerificationModal.verify(
+              context,
+              title: 'Authorize New Expense',
+              subtitle: 'Scan fingerprint or enter PIN to continue',
+            );
+            if (!verified || !mounted) return;
+            // Unlock privacy vault so subsequent expense additions don't prompt PIN repeatedly
+            await authProvider.togglePrivacyMask(force: true);
+          }
 
-        if (!mounted) return;
-        await AddExpenseBottomSheet.show(context);
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-        width: 56,
-        height: 56,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: const Color(0xFF0B3D34),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF0B3D34).withValues(alpha: 0.35),
-              blurRadius: 16,
-              offset: const Offset(0, 5),
+          if (!mounted) return;
+          await AddExpenseBottomSheet.show(context);
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: palette.primary,
+            boxShadow: [
+              BoxShadow(
+                color: palette.primary.withValues(alpha: 0.35),
+                blurRadius: 16,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Center(
+            child: Icon(
+              Icons.add_rounded, // Always + icon as requested
+              color: palette.onPrimary,
+              size: 32,
             ),
-          ],
-        ),
-        child: const Center(
-          child: Icon(
-            Icons.add_rounded, // Always + icon as requested
-            color: Colors.white,
-            size: 32,
           ),
         ),
       ),

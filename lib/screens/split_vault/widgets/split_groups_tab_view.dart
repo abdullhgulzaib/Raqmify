@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_icons.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/app_empty_state.dart';
+import '../../../core/widgets/raqmify_refresh_indicator.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../../models/group_model.dart';
 import '../../../providers/split_provider.dart';
 import 'group_details_sheet.dart';
@@ -33,15 +35,15 @@ class SplitGroupsTabView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final splitProvider = Provider.of<SplitProvider>(context);
 
-    return RefreshIndicator(
+    return RaqmifyRefreshIndicator(
       onRefresh: () => splitProvider.fetchGroupsAndData(),
-      color: AppColors.deepEmerald,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        padding: EdgeInsets.fromLTRB(20, 16, 20, kContentBottomInset + MediaQuery.of(context).padding.bottom),
         child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -52,8 +54,8 @@ class SplitGroupsTabView extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: onJoinGroup,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.deepEmerald,
-                    side: const BorderSide(color: AppColors.deepEmerald),
+                    foregroundColor: palette.primary,
+                    side: BorderSide(color: palette.primary),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -69,8 +71,8 @@ class SplitGroupsTabView extends StatelessWidget {
                 child: ElevatedButton.icon(
                   onPressed: onCreateGroup,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.deepEmerald,
-                    foregroundColor: Colors.white,
+                    backgroundColor: palette.primary,
+                    foregroundColor: palette.onPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -92,13 +94,21 @@ class SplitGroupsTabView extends StatelessWidget {
             style: GoogleFonts.outfit(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: isDark ? Colors.white : AppColors.darkInk,
+              color: palette.text,
             ),
           ),
           const SizedBox(height: 12),
 
-          // Group List or Empty State
-          if (groups.isEmpty)
+          // Group List or Empty State or Skeleton
+          if (splitProvider.isLoading && groups.isEmpty)
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: 3,
+              separatorBuilder: (context, index) => const SizedBox(height: 12),
+              itemBuilder: (context, index) => const SkeletonGroupTile(),
+            )
+          else if (groups.isEmpty)
             AppEmptyState(
               icon: AppIcons.groups,
               title: 'No Living Groups Yet',
@@ -123,10 +133,10 @@ class SplitGroupsTabView extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E2826) : Colors.white,
+                      color: palette.card,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: isDark ? AppColors.darkBorder : AppColors.borderLight,
+                        color: palette.border,
                       ),
                       boxShadow: [
                         BoxShadow(
@@ -147,12 +157,12 @@ class SplitGroupsTabView extends StatelessWidget {
                                 Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: isDark ? const Color(0xFF1A3831) : AppColors.lightEmerald,
+                                    color: palette.primary.withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
-                                  child: const Icon(
+                                  child: Icon(
                                     AppIcons.groups,
-                                    color: AppColors.deepEmerald,
+                                    color: palette.primary,
                                     size: 22,
                                   ),
                                 ),
@@ -165,21 +175,21 @@ class SplitGroupsTabView extends StatelessWidget {
                                       style: GoogleFonts.outfit(
                                         fontSize: 16,
                                         fontWeight: FontWeight.w700,
-                                        color: isDark ? Colors.white : AppColors.darkInk,
+                                        color: palette.text,
                                       ),
                                     ),
                                     Text(
                                       '${group.members.length} members  •  Code: ${group.inviteCode}',
                                       style: GoogleFonts.outfit(
                                         fontSize: 12,
-                                        color: AppColors.textMuted,
+                                        color: palette.secondary,
                                       ),
                                     ),
                                   ],
                                 ),
                               ],
                             ),
-                            const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                            Icon(Icons.chevron_right_rounded, color: palette.secondary),
                           ],
                         ),
                         const SizedBox(height: 12),
@@ -193,21 +203,21 @@ class SplitGroupsTabView extends StatelessWidget {
                               style: GoogleFonts.outfit(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: isDark ? const Color(0xFF68D391) : AppColors.deepEmerald,
+                                color: palette.primary,
                               ),
                             ),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(
-                                color: isDark ? const Color(0xFF162B24) : AppColors.surfaceSubtle,
+                                color: palette.inputFill,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
                                 group.category,
                                 style: GoogleFonts.outfit(
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.textMuted,
+                                  color: palette.secondary,
                                 ),
                               ),
                             ),

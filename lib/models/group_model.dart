@@ -116,21 +116,27 @@ class GroupModel {
   }
 
   factory GroupModel.fromJson(Map<String, dynamic> json) {
-    var rawMembers = json['members'] as List<dynamic>? ?? [];
+    final Map<String, dynamic> data = (json['group'] is Map<String, dynamic>)
+        ? json['group'] as Map<String, dynamic>
+        : (json['data'] is Map<String, dynamic> && json['_id'] == null && json['id'] == null
+            ? json['data'] as Map<String, dynamic>
+            : json);
+
+    var rawMembers = data['members'] as List<dynamic>? ?? [];
     List<GroupMember> parsedMembers = rawMembers
         .map((m) => GroupMember.fromJson(m as Map<String, dynamic>))
         .toList();
 
     return GroupModel(
-      id: extractId(json['_id']).isNotEmpty ? extractId(json['_id']) : extractId(json['id']),
-      name: json['name'] ?? 'Shared Group',
-      description: json['description'] ?? '',
-      category: json['category'] ?? 'Hostel',
-      icon: json['icon'] ?? 'home',
-      createdBy: extractId(json['createdBy']),
-      inviteCode: json['inviteCode'] ?? '',
+      id: extractId(data['_id']).isNotEmpty ? extractId(data['_id']) : extractId(data['id']),
+      name: data['name'] ?? 'Shared Group',
+      description: data['description'] ?? '',
+      category: data['category'] ?? 'Hostel',
+      icon: data['icon'] ?? 'home',
+      createdBy: extractId(data['createdBy']),
+      inviteCode: data['inviteCode'] ?? '',
       members: parsedMembers,
-      createdAt: json['createdAt'] != null ? DateTime.tryParse(json['createdAt']) ?? DateTime.now() : DateTime.now(),
+      createdAt: data['createdAt'] != null ? DateTime.tryParse(data['createdAt']) ?? DateTime.now() : DateTime.now(),
     );
   }
 

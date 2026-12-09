@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_icons.dart';
-import '../../../core/utils/currency_formatter.dart';
+import '../../../core/theme/app_palette.dart';
+import 'count_up_currency_text.dart';
 
 class DashboardSplitSummaryCard extends StatelessWidget {
   final double amountYoureOwed;
@@ -20,16 +20,15 @@ class DashboardSplitSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final palette = AppPalette.of(context);
 
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkCard : Colors.white,
+        color: palette.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isDark ? AppColors.darkBorder : AppColors.borderLight,
+          color: palette.border,
         ),
       ),
       padding: const EdgeInsets.all(18),
@@ -41,14 +40,14 @@ class DashboardSplitSummaryCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(AppIcons.splitVault, color: AppColors.teal, size: 20),
+                  Icon(AppIcons.splitVault, color: palette.primary, size: 20),
                   const SizedBox(width: 8),
                   Text(
                     'SplitVault Balances',
                     style: GoogleFonts.outfit(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: isDark ? Colors.white : AppColors.darkInk,
+                      color: palette.text,
                     ),
                   ),
                 ],
@@ -65,14 +64,14 @@ class DashboardSplitSummaryCard extends StatelessWidget {
                         style: GoogleFonts.outfit(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: isDark ? AppColors.teal : AppColors.deepEmerald,
+                          color: palette.primary,
                         ),
                       ),
                       const SizedBox(width: 2),
                       Icon(
                         AppIcons.chevronRight,
                         size: 14,
-                        color: isDark ? AppColors.teal : AppColors.deepEmerald,
+                        color: palette.primary,
                       ),
                     ],
                   ),
@@ -84,12 +83,12 @@ class DashboardSplitSummaryCard extends StatelessWidget {
 
           Row(
             children: [
-              // You are owed (Left Card: Deep Emerald #0B3D34)
+              // You are owed (Left Card: Primary emerald treatment)
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0B3D34),
+                    color: palette.primary,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Column(
@@ -98,19 +97,20 @@ class DashboardSplitSummaryCard extends StatelessWidget {
                       Text(
                         'YOU ARE OWED',
                         style: GoogleFonts.outfit(
-                          fontSize: 10.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: const Color(0xFFB7D4C9),
+                          color: palette.onPrimary.withValues(alpha: 0.85),
                           letterSpacing: 0.5,
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        CurrencyFormatter.format(amountYoureOwed, isMasked: isMasked),
+                      CountUpCurrencyText(
+                        amount: amountYoureOwed,
+                        isMasked: isMasked,
                         style: GoogleFonts.outfit(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFFFFFFFF),
+                          color: palette.onPrimary,
                         ),
                       ),
                     ],
@@ -119,16 +119,16 @@ class DashboardSplitSummaryCard extends StatelessWidget {
               ),
               const SizedBox(width: 12),
 
-              // You owe (Right Card: Clean White #FFFFFF with subtle Gold #A8844F accents)
+              // You owe (Right Card: Gold accent border with palette.text for amount)
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E2825) : const Color(0xFFFFFFFF),
+                    color: palette.card,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: isDark ? const Color(0xFF2C3E38) : const Color(0xFFE2EAE5),
-                      width: 1,
+                      color: palette.gold,
+                      width: 1.5,
                     ),
                   ),
                   child: Column(
@@ -137,19 +137,20 @@ class DashboardSplitSummaryCard extends StatelessWidget {
                       Text(
                         'YOU OWE',
                         style: GoogleFonts.outfit(
-                          fontSize: 10.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: const Color(0xFFA8844F),
+                          color: palette.goldText,
                           letterSpacing: 0.5,
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        CurrencyFormatter.format(amountYouOwe, isMasked: isMasked),
+                      CountUpCurrencyText(
+                        amount: amountYouOwe,
+                        isMasked: isMasked,
                         style: GoogleFonts.outfit(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: isDark ? Colors.white : const Color(0xFF0B3D34),
+                          color: palette.text,
                         ),
                       ),
                     ],

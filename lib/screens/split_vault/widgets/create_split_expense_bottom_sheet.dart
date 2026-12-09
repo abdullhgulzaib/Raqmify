@@ -1,12 +1,16 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/logic/money.dart';
 import '../../../core/logic/split_calculator.dart';
 import '../../../core/network/result.dart';
 import '../../../core/utils/money_input_formatter.dart';
+import '../../../core/widgets/raqmify_motion.dart';
 import '../../../models/group_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/split_provider.dart';
@@ -406,11 +410,20 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
     if (mounted) {
       setState(() => _isSubmitting = false);
       if (result is Success) {
+        unawaited(HapticFeedback.lightImpact());
         Navigator.pop(context);
+        final palette = AppPalette.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Split expense "$title" created successfully!'),
-            backgroundColor: AppColors.deepEmerald,
+            content: Text(
+              'Split expense "$title" created successfully!',
+              style: TextStyle(color: palette.text, fontWeight: FontWeight.w500),
+            ),
+            backgroundColor: palette.card,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: palette.border),
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -491,6 +504,7 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                       ],
                     ),
                     IconButton(
+                      tooltip: 'Close',
                       icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
                       onPressed: () => Navigator.pop(context),
                     ),
@@ -628,30 +642,43 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                   ),
                 ),
                 const SizedBox(height: 8),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: _categories.map((c) {
-                      final isSel = c == _selectedCategory;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(c),
-                          labelStyle: GoogleFonts.outfit(
-                            fontSize: 12,
-                            fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                            color: isSel ? Colors.white : (isDark ? Colors.white70 : AppColors.darkInk),
+                ShaderMask(
+                  shaderCallback: (Rect bounds) {
+                    return const LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [Colors.black, Colors.black, Colors.transparent],
+                      stops: [0.0, 0.90, 1.0],
+                    ).createShader(bounds);
+                  },
+                  blendMode: BlendMode.dstIn,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.only(right: 24),
+                    child: Row(
+                      children: _categories.map((c) {
+                        final isSel = c == _selectedCategory;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            materialTapTargetSize: MaterialTapTargetSize.padded,
+                            label: Text(c),
+                            labelStyle: GoogleFonts.outfit(
+                              fontSize: 12,
+                              fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                              color: isSel ? Colors.white : (isDark ? Colors.white70 : AppColors.darkInk),
+                            ),
+                            selected: isSel,
+                            selectedColor: AppColors.deepEmerald,
+                            backgroundColor: inputBg,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            onSelected: (val) {
+                              if (val) setState(() => _selectedCategory = c);
+                            },
                           ),
-                          selected: isSel,
-                          selectedColor: AppColors.deepEmerald,
-                          backgroundColor: inputBg,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          onSelected: (val) {
-                            if (val) setState(() => _selectedCategory = c);
-                          },
-                        ),
-                      );
-                    }).toList(),
+                        );
+                      }).toList(),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -854,11 +881,7 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     child: _isSubmitting
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
-                          )
+                        ? const RaqmifyLoader(size: 20)
                         : Text(
                             'Split Expense Now',
                             style: GoogleFonts.outfit(

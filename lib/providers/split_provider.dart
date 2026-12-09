@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
@@ -35,6 +36,8 @@ class SplitProvider extends ChangeNotifier {
   List<SettlementModel> _pendingSettlementsToVerify = [];
   List<SettlementModel> _pendingSettlementsSubmitted = [];
   final Map<String, DateTime> _lastNudgeTimes = {};
+  final Set<String> _deletedGroupIds = {};
+  final Set<String> _deletedExpenseIds = {};
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -67,6 +70,8 @@ class SplitProvider extends ChangeNotifier {
     _settlements = [];
     _pendingSettlementsToVerify = [];
     _pendingSettlementsSubmitted = [];
+    _deletedGroupIds.clear();
+    _deletedExpenseIds.clear();
     _errorMessage = null;
     notifyListeners();
   }
@@ -136,6 +141,7 @@ class SplitProvider extends ChangeNotifier {
         final rawGroups = ((data['groups'] ?? data['data']?['groups']) as List<dynamic>? ?? []);
         _groups = rawGroups
             .map((g) => GroupModel.fromJson(g as Map<String, dynamic>))
+            .where((g) => !_deletedGroupIds.contains(g.id))
             .toList();
 
         // Support both 'expenses' and 'allExpenses' keys from backend response
@@ -146,6 +152,7 @@ class SplitProvider extends ChangeNotifier {
             []);
         _groupExpenses = rawExpenses
             .map((e) => SplitExpenseModel.fromJson(e as Map<String, dynamic>))
+            .where((e) => !_deletedExpenseIds.contains(e.id) && !_deletedGroupIds.contains(e.groupId))
             .toList();
 
         final rawNetSettlements = ((data['netSettlements'] ?? data['data']?['netSettlements']) as List<dynamic>? ?? []);
@@ -496,10 +503,18 @@ class SplitProvider extends ChangeNotifier {
       );
 
       if (res.data != null && res.data is Map<String, dynamic>) {
-        final created = GroupModel.fromJson(res.data as Map<String, dynamic>);
+        final rawData = res.data as Map<String, dynamic>;
+        final groupMap = (rawData['group'] is Map<String, dynamic>)
+            ? rawData['group'] as Map<String, dynamic>
+            : (rawData['data'] is Map<String, dynamic> && rawData['_id'] == null
+                ? rawData['data'] as Map<String, dynamic>
+                : rawData);
+
+        final created = GroupModel.fromJson(groupMap);
         _groups.insert(0, created);
         _isLoading = false;
         notifyListeners();
+        unawaited(fetchGroupsAndData(silent: true, currentUserId: currentUserId));
         return Success(created);
       }
 
@@ -517,21 +532,34 @@ class SplitProvider extends ChangeNotifier {
     }
   }
 
-  // Delete Group (S5)
+  // Delete Group (S5) with Optimistic UI update and rollback
   Future<Result<void>> deleteGroup(String groupId) async {
-    _isLoading = true;
+    final groupIndex = _groups.indexWhere((g) => g.id == groupId);
+    final deletedGroup = groupIndex != -1 ? _groups[groupIndex] : null;
+    final removedExpenses = _groupExpenses.where((e) => e.groupId == groupId).toList();
+
+    // 1. Mark as deleted and remove optimistically immediately
+    _deletedGroupIds.add(groupId);
+    if (groupIndex != -1) {
+      _groups.removeAt(groupIndex);
+    } else {
+      _groups.removeWhere((g) => g.id == groupId);
+    }
+    _groupExpenses.removeWhere((e) => e.groupId == groupId);
     _errorMessage = null;
     notifyListeners();
 
+    // 2. Perform backend delete
     try {
       await _apiClient.delete('${ApiConstants.groups}/$groupId');
-      _groups.removeWhere((g) => g.id == groupId);
-      _groupExpenses.removeWhere((e) => e.groupId == groupId);
-      _isLoading = false;
-      notifyListeners();
       return const Success(null);
     } catch (e) {
-      _isLoading = false;
+      // 3. Rollback on failure
+      _deletedGroupIds.remove(groupId);
+      if (deletedGroup != null) {
+        _groups.insert(groupIndex.clamp(0, _groups.length), deletedGroup);
+      }
+      _groupExpenses.addAll(removedExpenses);
       final failure = AppFailure.fromException(e);
       _errorMessage = failure.message;
       notifyListeners();
@@ -799,20 +827,31 @@ class SplitProvider extends ChangeNotifier {
     }
   }
 
-  // Delete Split Expense (S5)
+  // Delete Split Expense (S5) with Optimistic UI update and rollback
   Future<Result<void>> deleteSplitExpense(String id) async {
-    _isLoading = true;
+    final expenseIndex = _groupExpenses.indexWhere((e) => e.id == id);
+    final deletedExpense = expenseIndex != -1 ? _groupExpenses[expenseIndex] : null;
+
+    // 1. Mark as deleted and remove optimistically immediately
+    _deletedExpenseIds.add(id);
+    if (expenseIndex != -1) {
+      _groupExpenses.removeAt(expenseIndex);
+    } else {
+      _groupExpenses.removeWhere((e) => e.id == id);
+    }
     _errorMessage = null;
     notifyListeners();
 
+    // 2. Perform backend delete
     try {
       await _apiClient.delete('${ApiConstants.groupExpenses}/$id');
-      _groupExpenses.removeWhere((e) => e.id == id);
-      _isLoading = false;
-      notifyListeners();
       return const Success(null);
     } catch (e) {
-      _isLoading = false;
+      // 3. Rollback on failure
+      _deletedExpenseIds.remove(id);
+      if (deletedExpense != null) {
+        _groupExpenses.insert(expenseIndex.clamp(0, _groupExpenses.length), deletedExpense);
+      }
       final failure = AppFailure.fromException(e);
       _errorMessage = failure.message;
       notifyListeners();
@@ -822,6 +861,7 @@ class SplitProvider extends ChangeNotifier {
 
   // Restore Split Expense for Undo (U5)
   void restoreSplitExpense(SplitExpenseModel expense) {
+    _deletedExpenseIds.remove(expense.id);
     if (!_groupExpenses.any((e) => e.id == expense.id)) {
       _groupExpenses.insert(0, expense);
       notifyListeners();

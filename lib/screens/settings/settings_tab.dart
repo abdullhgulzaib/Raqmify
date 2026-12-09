@@ -1,11 +1,17 @@
 // ignore_for_file: deprecated_member_use
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_icons.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/pdf_generator.dart';
+import '../../core/widgets/raqmify_action.dart';
+import '../../core/widgets/raqmify_motion.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/expense_provider.dart';
 import '../../providers/notification_provider.dart';
@@ -77,10 +83,19 @@ class SettingsTab extends StatelessWidget {
                 if (pin.length == 4) {
                   Provider.of<AuthProvider>(context, listen: false).setPrivacyPin(pin);
                   Navigator.pop(ctx);
+                  final palette = AppPalette.of(context);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Privacy PIN updated successfully!'),
-                      backgroundColor: AppColors.deepEmerald,
+                    SnackBar(
+                      content: Text(
+                        'Privacy PIN updated successfully!',
+                        style: TextStyle(color: palette.text, fontWeight: FontWeight.w500),
+                      ),
+                      backgroundColor: palette.card,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(color: palette.border),
+                      ),
+                      behavior: SnackBarBehavior.floating,
                     ),
                   );
                 }
@@ -97,29 +112,19 @@ class SettingsTab extends StatelessWidget {
     final expenseProvider = Provider.of<ExpenseProvider>(context, listen: false);
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-            ),
-            const SizedBox(width: 12),
-            Text('Generating PDF Statement...', style: GoogleFonts.outfit()),
-          ],
-        ),
-        backgroundColor: AppColors.deepEmerald,
-        duration: const Duration(seconds: 2),
-      ),
-    );
-
-    await PdfStatementGenerator.printOrShareStatement(
-      expenses: expenseProvider.expenses,
-      userName: authProvider.currentUser?.name ?? 'Rana Abdullah',
-      userEmail: authProvider.currentUser?.email ?? 'rana@hostel.edu.pk',
-      periodName: DateFormat('MMMM yyyy').format(DateTime.now()),
+    await runWithRise(
+      context,
+      () async {
+        await PdfStatementGenerator.printOrShareStatement(
+          expenses: expenseProvider.expenses,
+          userName: authProvider.currentUser?.name ?? 'Rana Abdullah',
+          userEmail: authProvider.currentUser?.email ?? 'rana@hostel.edu.pk',
+          periodName: DateFormat('MMMM yyyy').format(DateTime.now()),
+        );
+        return true;
+      },
+      message: 'Preparing statement',
+      showSuccess: false,
     );
   }
 
@@ -132,9 +137,10 @@ class SettingsTab extends StatelessWidget {
     final cardBg = isDark ? const Color(0xFF1E2826) : Colors.white;
     final textColor = isDark ? Colors.white : AppColors.darkInk;
     final borderColor = isDark ? AppColors.darkBorder : AppColors.borderLight;
+    final palette = AppPalette.of(context);
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF121B19) : AppColors.offWhite,
+      backgroundColor: palette.background,
       appBar: AppBar(
         title: Text(
           'Settings & Vault',
@@ -146,7 +152,7 @@ class SettingsTab extends StatelessWidget {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.only(left: 20, right: 20, top: 12, bottom: 88),
+        padding: EdgeInsets.only(left: 20, right: 20, top: 12, bottom: kContentBottomInset + MediaQuery.of(context).padding.bottom),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -202,7 +208,7 @@ class SettingsTab extends StatelessWidget {
                           child: Text(
                             'Hostel Resident • PKR',
                             style: GoogleFonts.outfit(
-                              fontSize: 10,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: isDark ? const Color(0xFF68D391) : AppColors.deepEmerald,
                             ),
@@ -227,16 +233,17 @@ class SettingsTab extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            Container(
-              decoration: BoxDecoration(
-                color: cardBg,
+            Material(
+              color: cardBg,
+              shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: borderColor),
+                side: BorderSide(color: borderColor),
               ),
+              clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(AppIcons.lock, color: AppColors.deepEmerald),
+                    leading: Icon(AppIcons.lock, color: palette.primary),
                     title: Text(
                       '4-Digit Security PIN',
                       style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600, color: textColor),
@@ -250,7 +257,7 @@ class SettingsTab extends StatelessWidget {
                   ),
                   Divider(height: 1, indent: 56, color: borderColor),
                   SwitchListTile(
-                    secondary: const Icon(Icons.fingerprint_rounded, color: AppColors.deepEmerald),
+                    secondary: Icon(Icons.fingerprint_rounded, color: palette.primary),
                     title: Text(
                       'Biometric / Fingerprint Unlock',
                       style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600, color: textColor),
@@ -260,12 +267,14 @@ class SettingsTab extends StatelessWidget {
                       style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
                     ),
                     value: authProvider.isBiometricEnabled,
-                    activeThumbColor: AppColors.deepEmerald,
                     onChanged: (val) => authProvider.setBiometricEnabled(val),
                   ),
                   Divider(height: 1, indent: 56, color: borderColor),
                   SwitchListTile(
-                    secondary: const Icon(Icons.visibility_off_rounded, color: AppColors.deepEmerald),
+                    secondary: RaqmifyPrivacyMark(
+                      revealed: !authProvider.isPrivacyMasked,
+                      size: 28,
+                    ),
                     title: Text(
                       'Privacy Mode (Eye)',
                       style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600, color: textColor),
@@ -275,8 +284,10 @@ class SettingsTab extends StatelessWidget {
                       style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
                     ),
                     value: authProvider.isPrivacyMasked,
-                    activeThumbColor: AppColors.deepEmerald,
-                    onChanged: (_) => authProvider.togglePrivacyMask(),
+                    onChanged: (_) async {
+                      unawaited(HapticFeedback.selectionClick());
+                      await authProvider.togglePrivacyMask();
+                    },
                   ),
                 ],
               ),
@@ -298,12 +309,13 @@ class SettingsTab extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: cardBg,
+                    Material(
+                      color: cardBg,
+                      shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: borderColor),
+                        side: BorderSide(color: borderColor),
                       ),
+                      clipBehavior: Clip.antiAlias,
                       child: Column(
                         children: [
                           RadioListTile<ThemeMode>(
@@ -311,7 +323,7 @@ class SettingsTab extends StatelessWidget {
                             subtitle: Text('Follow operating system setting', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
                             value: ThemeMode.system,
                             groupValue: themeProvider.themeMode,
-                            activeColor: AppColors.teal,
+                            activeColor: palette.primary,
                             onChanged: (mode) => themeProvider.setThemeMode(mode!),
                           ),
                           Divider(height: 1, indent: 56, color: borderColor),
@@ -320,7 +332,7 @@ class SettingsTab extends StatelessWidget {
                             subtitle: Text('Crisp Off-white & Emerald', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
                             value: ThemeMode.light,
                             groupValue: themeProvider.themeMode,
-                            activeColor: AppColors.deepEmerald,
+                            activeColor: palette.primary,
                             onChanged: (mode) => themeProvider.setThemeMode(mode!),
                           ),
                           Divider(height: 1, indent: 56, color: borderColor),
@@ -329,8 +341,21 @@ class SettingsTab extends StatelessWidget {
                             subtitle: Text('Near-black (#101817) & Teal', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
                             value: ThemeMode.dark,
                             groupValue: themeProvider.themeMode,
-                            activeColor: AppColors.teal,
+                            activeColor: palette.primary,
                             onChanged: (mode) => themeProvider.setThemeMode(mode!),
+                          ),
+                          Divider(height: 1, indent: 16, endIndent: 16, color: borderColor),
+                          SwitchListTile(
+                            title: Text(
+                              'Reduce transparency',
+                              style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: textColor),
+                            ),
+                            subtitle: Text(
+                              'Use solid emerald bar instead of frosted glass',
+                              style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                            ),
+                            value: themeProvider.reduceTransparency,
+                            onChanged: (val) => themeProvider.setReduceTransparency(val),
                           ),
                         ],
                       ),
@@ -352,14 +377,15 @@ class SettingsTab extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            Container(
-              decoration: BoxDecoration(
-                color: cardBg,
+            Material(
+              color: cardBg,
+              shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: borderColor),
+                side: BorderSide(color: borderColor),
               ),
+              clipBehavior: Clip.antiAlias,
               child: ListTile(
-                leading: const Icon(Icons.picture_as_pdf_rounded, color: AppColors.deepEmerald),
+                leading: Icon(Icons.picture_as_pdf_rounded, color: palette.primary),
                 title: Text(
                   'Generate PDF Statement',
                   style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600, color: textColor),
@@ -368,7 +394,7 @@ class SettingsTab extends StatelessWidget {
                   'Formatted itemized statement with official header',
                   style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
                 ),
-                trailing: const Icon(Icons.download_rounded, color: AppColors.deepEmerald),
+                trailing: Icon(Icons.download_rounded, color: palette.primary),
                 onTap: () => _exportPdf(context),
               ),
             ),
@@ -402,7 +428,7 @@ class SettingsTab extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           'As specified in the system design, detailed daily transactions are archived after 60 days to optimize local storage and privacy. Generate monthly PDF statements for permanent recordkeeping.',
-                          style: GoogleFonts.outfit(fontSize: 11, color: AppColors.textMuted, height: 1.4),
+                          style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted, height: 1.4),
                         ),
                       ],
                     ),

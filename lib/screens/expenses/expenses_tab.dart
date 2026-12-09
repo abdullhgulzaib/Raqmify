@@ -1,13 +1,21 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_icons.dart';
+import '../../core/network/result.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/pdf_generator.dart';
 import '../../core/widgets/app_empty_state.dart';
-import '../../core/widgets/app_shimmer.dart';
+import '../../core/widgets/raqmify_action.dart';
+import '../../core/widgets/raqmify_motion.dart';
+import '../../core/widgets/raqmify_refresh_indicator.dart';
+import '../../core/widgets/skeleton.dart';
 import '../../models/expense_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/expense_provider.dart';
@@ -80,30 +88,58 @@ class _ExpensesTabState extends State<ExpensesTab> {
     if (!verified || !mounted) return;
 
     final provider = Provider.of<ExpenseProvider>(context, listen: false);
-    await provider.deleteExpense(exp.id);
+    Result<void>? deleteResult;
+    final ok = await runWithRise(
+      context,
+      () async {
+        deleteResult = await provider.deleteExpense(exp.id);
+        return deleteResult is Success;
+      },
+      message: 'Deleting expense',
+      showSuccess: false,
+    );
 
     if (mounted) {
       final messenger = ScaffoldMessenger.of(context);
+      final palette = AppPalette.of(context);
       messenger.clearSnackBars();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Deleted "${exp.title}"'),
-          backgroundColor: AppColors.deepEmerald,
-          duration: const Duration(seconds: 4),
-          behavior: SnackBarBehavior.floating,
-          dismissDirection: DismissDirection.horizontal,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-          action: SnackBarAction(
-            label: 'Undo',
-            textColor: AppColors.teal,
-            onPressed: () {
-              messenger.hideCurrentSnackBar();
-              provider.restoreExpense(exp);
-            },
+      if (ok) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Deleted "${exp.title}"',
+              style: TextStyle(color: palette.text, fontWeight: FontWeight.w500),
+            ),
+            backgroundColor: palette.card,
+            duration: const Duration(seconds: 4),
+            behavior: SnackBarBehavior.floating,
+            dismissDirection: DismissDirection.horizontal,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: palette.border),
+            ),
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            action: SnackBarAction(
+              label: 'Undo',
+              textColor: palette.primary,
+              onPressed: () {
+                messenger.hideCurrentSnackBar();
+                provider.restoreExpense(exp);
+              },
+            ),
           ),
-        ),
-      );
+        );
+      } else {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              deleteResult?.failureOrNull?.message ?? provider.errorMessage ?? 'Could not delete expense',
+              style: const TextStyle(color: Colors.white),
+            ),
+            backgroundColor: palette.error,
+          ),
+        );
+      }
     }
   }
 
@@ -263,9 +299,10 @@ class _ExpensesTabState extends State<ExpensesTab> {
 
     final filteredExpenses = expenseProvider.filteredExpenses;
     final totalFiltered = filteredExpenses.fold(0.0, (sum, e) => sum + e.amount);
+    final palette = AppPalette.of(context);
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF121B19) : AppColors.offWhite,
+      backgroundColor: palette.background,
       appBar: AppBar(
         title: Text(
           'Personal Expenses',
@@ -288,36 +325,40 @@ class _ExpensesTabState extends State<ExpensesTab> {
               if (!verified || !context.mounted) return;
 
               final expenses = expenseProvider.expenses;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Row(
-                    children: [
-                      const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                      ),
-                      const SizedBox(width: 12),
-                      Text('Generating PDF (${expenses.length} records)...', style: GoogleFonts.outfit()),
-                    ],
-                  ),
-                  backgroundColor: AppColors.deepEmerald,
-                  duration: const Duration(seconds: 2),
-                ),
-              );
-              await PdfStatementGenerator.printOrShareStatement(
-                expenses: expenses,
-                userName: authProvider.currentUser?.name ?? 'Rana Abdullah',
-                userEmail: authProvider.currentUser?.email ?? 'user@raqmify.app',
-                periodName: DateFormat('MMMM yyyy').format(DateTime.now()),
+              await runWithRise(
+                context,
+                () async {
+                  await PdfStatementGenerator.printOrShareStatement(
+                    expenses: expenses,
+                    userName: authProvider.currentUser?.name ?? 'Rana Abdullah',
+                    userEmail: authProvider.currentUser?.email ?? 'user@raqmify.app',
+                    periodName: DateFormat('MMMM yyyy').format(DateTime.now()),
+                  );
+                  return true;
+                },
+                message: 'Preparing statement',
+                showSuccess: false,
               );
             },
           ),
           IconButton(
-            icon: Icon(
-              isMasked ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-              color: isMasked ? AppColors.mutedGold : AppColors.deepEmerald,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            icon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RaqmifyPrivacyMark(
+                  revealed: !isMasked,
+                  size: 24,
+                ),
+                const SizedBox(width: 6),
+                Icon(
+                  isMasked ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                  color: isMasked ? AppColors.mutedGold : AppColors.deepEmerald,
+                  size: 20,
+                ),
+              ],
             ),
+            tooltip: 'Toggle privacy mask',
             onPressed: () async {
               if (isMasked && authProvider.hasPin) {
                 final verified = await SecurityVerificationModal.verify(
@@ -326,9 +367,11 @@ class _ExpensesTabState extends State<ExpensesTab> {
                   subtitle: 'Scan fingerprint or enter PIN to reveal balance',
                 );
                 if (verified) {
+                  unawaited(HapticFeedback.selectionClick());
                   await authProvider.togglePrivacyMask(force: true);
                 }
               } else {
+                unawaited(HapticFeedback.selectionClick());
                 await authProvider.togglePrivacyMask();
               }
             },
@@ -351,6 +394,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
                 fillColor: isDark ? const Color(0xFF1E2826) : Colors.white,
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
+                        tooltip: 'Clear search',
                         icon: const Icon(Icons.clear, size: 18),
                         onPressed: () {
                           _searchController.clear();
@@ -363,34 +407,46 @@ class _ExpensesTabState extends State<ExpensesTab> {
           ),
 
           // 2. Category Filter Chips
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-            child: Row(
-              children: _categories.map((cat) {
-                final isSelected = expenseProvider.selectedCategory == cat;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    label: Text(cat),
-                    selected: isSelected,
-                    onSelected: (selected) {
-                      expenseProvider.setSelectedCategory(selected ? cat : 'All');
-                    },
-                    selectedColor: AppColors.deepEmerald,
-                    labelStyle: GoogleFonts.outfit(
-                      color: isSelected ? Colors.white : (isDark ? Colors.white70 : AppColors.darkInk),
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                      fontSize: 13,
+          ShaderMask(
+            shaderCallback: (Rect bounds) {
+              return const LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [Colors.black, Colors.black, Colors.transparent],
+                stops: [0.0, 0.90, 1.0],
+              ).createShader(bounds);
+            },
+            blendMode: BlendMode.dstIn,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(left: 20, right: 28, top: 8, bottom: 8),
+              child: Row(
+                children: _categories.map((cat) {
+                  final isSelected = expenseProvider.selectedCategory == cat;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilterChip(
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
+                      label: Text(cat),
+                      selected: isSelected,
+                      onSelected: (selected) {
+                        expenseProvider.setSelectedCategory(selected ? cat : 'All');
+                      },
+                      selectedColor: AppColors.deepEmerald,
+                      labelStyle: GoogleFonts.outfit(
+                        color: isSelected ? Colors.white : (isDark ? Colors.white70 : AppColors.darkInk),
+                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                        fontSize: 13,
+                      ),
+                      backgroundColor: isDark ? const Color(0xFF1E2826) : Colors.white,
+                      side: BorderSide(
+                        color: isSelected ? AppColors.deepEmerald : (isDark ? AppColors.darkBorder : AppColors.borderLight),
+                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
-                    backgroundColor: isDark ? const Color(0xFF1E2826) : Colors.white,
-                    side: BorderSide(
-                      color: isSelected ? AppColors.deepEmerald : (isDark ? AppColors.darkBorder : AppColors.borderLight),
-                    ),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                );
-              }).toList(),
+                  );
+                }).toList(),
+              ),
             ),
           ),
 
@@ -400,14 +456,19 @@ class _ExpensesTabState extends State<ExpensesTab> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  '${filteredExpenses.length} Records Found',
-                  style: GoogleFonts.outfit(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textMuted,
+                Expanded(
+                  child: Text(
+                    '${filteredExpenses.length} Records Found',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.outfit(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Text(
                   'Total: ${CurrencyFormatter.format(totalFiltered, isMasked: isMasked)}',
                   style: GoogleFonts.outfit(
@@ -422,48 +483,67 @@ class _ExpensesTabState extends State<ExpensesTab> {
 
           // 4. Expenses List / Shimmer (U1)
           Expanded(
-            child: RefreshIndicator(
-              color: AppColors.deepEmerald,
+            child: RaqmifyRefreshIndicator(
               onRefresh: () async {
                 if (!authProvider.isDemoUser) {
                   await expenseProvider.fetchExpenses();
                 }
               },
-              child: expenseProvider.isLoading && filteredExpenses.isEmpty
-                  ? const ShimmerListPlaceholder(itemCount: 7)
-                  : filteredExpenses.isEmpty
-                      ? ListView(
-                          children: [
-                            const SizedBox(height: 60),
-                            AppEmptyState(
-                              icon: Icons.search_off_rounded,
-                              title: 'No matching expenses found',
-                              message: 'Try adjusting your search query or filters, or tap + to record your first expense.',
-                              actionLabel: 'Add Expense',
-                              onAction: () => AddExpenseBottomSheet.show(context),
-                            ),
-                          ],
-                        )
-                      : ListView.separated(
-                          // U7: Bottom padding >= 88 dp for FAB clearance
-                          padding: const EdgeInsets.only(left: 20, right: 20, top: 10, bottom: 92),
-                          itemCount: filteredExpenses.length,
-                          separatorBuilder: (context, index) => const SizedBox(height: 10),
-                          itemBuilder: (context, index) {
-                            final exp = filteredExpenses[index];
-                            final isSyncFailed = exp.syncStatus == 'failed';
-                            final isSyncPending = exp.syncStatus == 'pending';
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                child: expenseProvider.isLoading && filteredExpenses.isEmpty
+                    ? const SkeletonExpenseList(
+                        key: ValueKey('skeleton_expense_list'),
+                        itemCount: 7,
+                      )
+                    : filteredExpenses.isEmpty
+                        ? ListView(
+                            key: const ValueKey('empty_expense_list'),
+                            padding: EdgeInsets.only(left: 20, right: 20, bottom: kContentBottomInset + MediaQuery.of(context).padding.bottom),
+                            children: [
+                              const SizedBox(height: 60),
+                              AppEmptyState(
+                                icon: Icons.search_off_rounded,
+                                title: 'No matching expenses found',
+                                message: 'Try adjusting your search query or filters, or tap + to record your first expense.',
+                                actionLabel: 'Add Expense',
+                                onAction: () => AddExpenseBottomSheet.show(context),
+                              ),
+                            ],
+                          )
+                        : ListView.separated(
+                            key: const ValueKey('populated_expense_list'),
+                            padding: EdgeInsets.only(left: 20, right: 20, top: 10, bottom: kContentBottomInset + MediaQuery.of(context).padding.bottom),
+                            itemCount: filteredExpenses.length,
+                            separatorBuilder: (context, index) => const SizedBox(height: 10),
+                            itemBuilder: (context, index) {
+                              final exp = filteredExpenses[index];
+                              final isSyncFailed = exp.syncStatus == 'failed';
+                              final isSyncPending = exp.syncStatus == 'pending';
 
-                            return Dismissible(
-                              key: Key(exp.id),
-                              direction: DismissDirection.endToStart,
-                              confirmDismiss: (direction) async {
-                                return await SecurityVerificationModal.verify(
-                                  context,
-                                  title: 'Authorize Deletion',
-                                  subtitle: 'Scan fingerprint or enter PIN to delete expense',
-                                );
-                              },
+                              return AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 250),
+                                transitionBuilder: (child, animation) => FadeTransition(
+                                  opacity: animation,
+                                  child: SizeTransition(
+                                    sizeFactor: animation,
+                                    child: child,
+                                  ),
+                                ),
+                                child: KeyedSubtree(
+                                  key: ValueKey(exp.id),
+                                  child: Dismissible(
+                                key: Key(exp.id),
+                                direction: DismissDirection.endToStart,
+                                confirmDismiss: (direction) async {
+                                  return await SecurityVerificationModal.verify(
+                                    context,
+                                    title: 'Authorize Deletion',
+                                    subtitle: 'Scan fingerprint or enter PIN to delete expense',
+                                  );
+                                },
                               background: Container(
                                 alignment: Alignment.centerRight,
                                 padding: const EdgeInsets.only(right: 20),
@@ -476,19 +556,26 @@ class _ExpensesTabState extends State<ExpensesTab> {
                               onDismissed: (_) {
                                 expenseProvider.deleteExpense(exp.id);
                                 final messenger = ScaffoldMessenger.of(context);
+                                final palette = AppPalette.of(context);
                                 messenger.clearSnackBars();
                                 messenger.showSnackBar(
                                   SnackBar(
-                                    content: Text('Deleted "${exp.title}"'),
-                                    backgroundColor: AppColors.deepEmerald,
+                                    content: Text(
+                                      'Deleted "${exp.title}"',
+                                      style: TextStyle(color: palette.text, fontWeight: FontWeight.w500),
+                                    ),
+                                    backgroundColor: palette.card,
                                     duration: const Duration(seconds: 4),
                                     behavior: SnackBarBehavior.floating,
                                     dismissDirection: DismissDirection.horizontal,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                      side: BorderSide(color: palette.border),
+                                    ),
                                     margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                                     action: SnackBarAction(
                                       label: 'Undo',
-                                      textColor: AppColors.teal,
+                                      textColor: palette.primary,
                                       onPressed: () {
                                         messenger.hideCurrentSnackBar();
                                         expenseProvider.restoreExpense(exp);
@@ -561,7 +648,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
                                                   child: Text(
                                                     exp.paymentMethod,
                                                     style: GoogleFonts.outfit(
-                                                      fontSize: 10,
+                                                      fontSize: 12,
                                                       fontWeight: FontWeight.w500,
                                                       color: isDark ? Colors.white70 : AppColors.darkInk,
                                                     ),
@@ -589,12 +676,12 @@ class _ExpensesTabState extends State<ExpensesTab> {
                                                       child: Row(
                                                         mainAxisSize: MainAxisSize.min,
                                                         children: [
-                                                          const Icon(Icons.sync_problem_rounded, size: 10, color: AppColors.errorRed),
+                                                          const Icon(Icons.sync_problem_rounded, size: 12, color: AppColors.errorRed),
                                                           const SizedBox(width: 3),
                                                           Text(
                                                             'Retry',
                                                             style: GoogleFonts.outfit(
-                                                              fontSize: 10,
+                                                              fontSize: 12,
                                                               fontWeight: FontWeight.w700,
                                                               color: AppColors.errorRed,
                                                             ),
@@ -624,11 +711,14 @@ class _ExpensesTabState extends State<ExpensesTab> {
                                   ),
                                 ),
                               ),
-                            );
-                          },
-                        ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                ),
+              ),
             ),
-          ),
         ],
       ),
     );

@@ -4,6 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
+import '../../../core/network/result.dart';
+import '../../../core/widgets/raqmify_action.dart';
 import '../../../models/group_model.dart';
 import '../../../providers/expense_provider.dart';
 import '../../../providers/split_provider.dart';
@@ -89,10 +92,19 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
       });
       await HapticFeedback.lightImpact();
       if (!mounted) return;
+      final palette = AppPalette.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Roommate linked to group successfully!'),
-          backgroundColor: AppColors.deepEmerald,
+        SnackBar(
+          content: Text(
+            'Roommate linked to group successfully!',
+            style: TextStyle(color: palette.text, fontWeight: FontWeight.w500),
+          ),
+          backgroundColor: palette.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: palette.border),
+          ),
+          behavior: SnackBarBehavior.floating,
         ),
       );
     } else {
@@ -156,10 +168,19 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
         if (result.dataOrNull != null) {
           setState(() => _group = result.dataOrNull!);
         }
+        final palette = AppPalette.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('"${member.name}" removed from group.'),
-            backgroundColor: AppColors.deepEmerald,
+            content: Text(
+              '"${member.name}" removed from group.',
+              style: TextStyle(color: palette.text, fontWeight: FontWeight.w500),
+            ),
+            backgroundColor: palette.card,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: palette.border),
+            ),
+            behavior: SnackBarBehavior.floating,
           ),
         );
       }
@@ -183,26 +204,44 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
     if (!verified || !mounted) return;
 
     final splitProvider = Provider.of<SplitProvider>(context, listen: false);
-    final result = await splitProvider.deleteGroup(_group.id);
+    Result<void>? deleteResult;
+    final ok = await runWithRise(
+      context,
+      () async {
+        deleteResult = await splitProvider.deleteGroup(_group.id);
+        return deleteResult is Success;
+      },
+      message: 'Deleting group',
+      showSuccess: false,
+    );
 
     if (!mounted) return;
 
-    if (result.isSuccess) {
+    if (ok) {
       if (mounted) {
         // Refresh ExpenseProvider so the personal Expense list and Dashboard sync immediately
         unawaited(Provider.of<ExpenseProvider>(context, listen: false).fetchExpenses());
       }
+      final palette = AppPalette.of(context);
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Group "${_group.name}" deleted.'),
-          backgroundColor: AppColors.errorRed,
+          content: Text(
+            'Group "${_group.name}" deleted.',
+            style: TextStyle(color: palette.text, fontWeight: FontWeight.w500),
+          ),
+          backgroundColor: palette.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: palette.border),
+          ),
+          behavior: SnackBarBehavior.floating,
         ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result.failureOrNull?.message ?? 'Could not delete group'),
+          content: Text(deleteResult?.failureOrNull?.message ?? splitProvider.errorMessage ?? 'Could not delete group'),
           backgroundColor: AppColors.errorRed,
         ),
       );
@@ -278,7 +317,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                           child: Text(
                             _group.category,
                             style: GoogleFonts.outfit(
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: isDark ? const Color(0xFF68D391) : AppColors.deepEmerald,
                             ),
@@ -299,6 +338,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                 ),
               ),
               IconButton(
+                tooltip: 'Close',
                 icon: const Icon(Icons.close_rounded, size: 22),
                 onPressed: () => Navigator.pop(context),
               ),
@@ -325,7 +365,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                         children: [
                           Text(
                             'Group Invite Code',
-                            style: GoogleFonts.outfit(fontSize: 11, color: AppColors.textMuted),
+                            style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -340,19 +380,28 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                         ],
                       ),
                       IconButton(
+                        tooltip: 'Copy invite code',
                         onPressed: () {
                           Clipboard.setData(ClipboardData(text: _group.inviteCode));
                           HapticFeedback.lightImpact();
+                          final palette = AppPalette.of(context);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Invite code "${_group.inviteCode}" copied to clipboard!'),
-                              backgroundColor: AppColors.deepEmerald,
+                              content: Text(
+                                'Invite code "${_group.inviteCode}" copied to clipboard!',
+                                style: TextStyle(color: palette.text, fontWeight: FontWeight.w500),
+                              ),
+                              backgroundColor: palette.card,
                               duration: const Duration(seconds: 2),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                side: BorderSide(color: palette.border),
+                              ),
+                              behavior: SnackBarBehavior.floating,
                             ),
                           );
                         },
                         icon: const Icon(Icons.copy_rounded, color: AppColors.deepEmerald, size: 20),
-                        tooltip: 'Copy Code',
                       ),
                     ],
                   ),
@@ -442,13 +491,13 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                         const SizedBox(height: 6),
                         Text(
                           _memberError!,
-                          style: GoogleFonts.outfit(fontSize: 11, color: AppColors.errorRed),
+                          style: GoogleFonts.outfit(fontSize: 12, color: AppColors.errorRed),
                         ),
                       ],
                       const SizedBox(height: 8),
                       Text(
                         'Precaution: Your roommate must already have a registered account with this email to link them.',
-                        style: GoogleFonts.outfit(fontSize: 11, color: AppColors.textMuted),
+                        style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
                       ),
                     ],
                   ),
@@ -524,7 +573,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                                   Text(
                                     m.email,
                                     style: GoogleFonts.outfit(
-                                      fontSize: 11,
+                                      fontSize: 12,
                                       color: AppColors.textMuted,
                                     ),
                                     maxLines: 1,
@@ -545,7 +594,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                             child: Text(
                               isCreatorMember ? 'Creator' : m.role,
                               style: GoogleFonts.outfit(
-                                fontSize: 10.5,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: isCreatorMember
                                     ? (isDark ? const Color(0xFF68D391) : AppColors.deepEmerald)
@@ -569,7 +618,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                               icon: const Icon(Icons.logout_rounded, size: 14, color: AppColors.errorRed),
                               label: Text(
                                 'Leave',
-                                style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.errorRed),
+                                style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.errorRed),
                               ),
                               style: TextButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

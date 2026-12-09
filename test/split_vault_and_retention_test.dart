@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raqmify/core/network/api_client.dart';
 import 'package:raqmify/core/services/retention_service.dart';
 import 'package:raqmify/models/expense_model.dart';
+import 'package:raqmify/models/group_model.dart';
+import 'package:raqmify/models/split_expense_model.dart';
 import 'package:raqmify/providers/split_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -66,6 +68,22 @@ class TestMockAdapter implements HttpClientAdapter {
       expenses.insert(0, createdExp);
       return ResponseBody.fromString(
         jsonEncode({'expense': createdExp}),
+        201,
+        headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+      );
+    }
+
+    if (options.method == 'POST' && options.path.contains('/splitvault/groups') && !options.path.contains('/members') && !options.path.contains('/join')) {
+      final grp = {
+        '_id': 'grp_test_${DateTime.now().millisecondsSinceEpoch}',
+        'name': options.data?['name'] ?? 'Test Group',
+        'description': options.data?['description'] ?? '',
+        'category': options.data?['category'] ?? 'Hostel',
+        'inviteCode': 'GRPTEST',
+        'members': [],
+      };
+      return ResponseBody.fromString(
+        jsonEncode({'group': grp}),
         201,
         headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
       );
@@ -192,6 +210,86 @@ void main() {
 
       final remainingOwed = provider.getAmountYoureOwed(currentUserId);
       expect(remainingOwed, equals(0.0));
+    });
+
+    test('deleteSplitExpense optimistically removes expense immediately', () async {
+      final provider = SplitProvider(apiClient: apiClient);
+      final createRes = await provider.createSplitExpense(
+        title: 'Snacks',
+        totalAmount: 1000.0,
+        category: 'Food',
+        groupId: 'grp_1',
+        groupName: 'Hostel 304',
+        splitType: 'Equal',
+        paidByUserId: 'user_rana',
+        paidByName: 'Rana',
+        notes: 'Late night snacks',
+        participants: [
+          {'userId': 'user_rana', 'name': 'Rana', 'amount': 1000.0, 'percentage': 100.0},
+        ],
+      );
+
+      final expId = createRes.dataOrNull!.id;
+      expect(provider.groupExpenses.any((e) => e.id == expId), isTrue);
+
+      // Optimistic delete
+      final deleteFuture = provider.deleteSplitExpense(expId);
+      // Immediately removed from local state
+      expect(provider.groupExpenses.any((e) => e.id == expId), isFalse);
+
+      final res = await deleteFuture;
+      expect(res.isSuccess, isTrue);
+      expect(provider.groupExpenses.any((e) => e.id == expId), isFalse);
+    });
+
+    test('deleteGroup optimistically removes group and its expenses', () async {
+      final provider = SplitProvider(apiClient: apiClient);
+      final createRes = await provider.createGroup(
+        name: 'New Hostel Group',
+        description: 'Room 101',
+        category: 'Hostel',
+        currentUserId: 'user_rana',
+        currentUserName: 'Rana',
+      );
+
+      final grpId = createRes.dataOrNull!.id;
+      expect(grpId.isNotEmpty, isTrue);
+      expect(provider.groups.any((g) => g.id == grpId), isTrue);
+
+      final deleteFuture = provider.deleteGroup(grpId);
+      // Immediately removed from local state
+      expect(provider.groups.any((g) => g.id == grpId), isFalse);
+
+      final res = await deleteFuture;
+      expect(res.isSuccess, isTrue);
+      expect(provider.groups.any((g) => g.id == grpId), isFalse);
+    });
+
+    test('GroupModel.fromJson and SplitExpenseModel.fromJson handle wrapped payload correctly', () {
+      final wrappedGroup = {
+        'group': {
+          '_id': 'grp_wrapped_99',
+          'name': 'Wrapped Group',
+          'inviteCode': 'CODE99',
+        }
+      };
+      final parsedGroup = GroupModel.fromJson(wrappedGroup);
+      expect(parsedGroup.id, equals('grp_wrapped_99'));
+      expect(parsedGroup.name, equals('Wrapped Group'));
+      expect(parsedGroup.inviteCode, equals('CODE99'));
+
+      final wrappedExpense = {
+        'expense': {
+          '_id': 'exp_wrapped_88',
+          'title': 'Wrapped Pizza',
+          'totalAmount': 1500.0,
+          'paidBy': 'user_rana',
+        }
+      };
+      final parsedExpense = SplitExpenseModel.fromJson(wrappedExpense);
+      expect(parsedExpense.id, equals('exp_wrapped_88'));
+      expect(parsedExpense.title, equals('Wrapped Pizza'));
+      expect(parsedExpense.totalAmount, equals(1500.0));
     });
   });
 

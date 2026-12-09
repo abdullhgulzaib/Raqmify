@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/biometric_service.dart';
+import '../../core/theme/app_palette.dart';
 import '../../providers/auth_provider.dart';
 import '../main_navigation_screen.dart';
 import 'widgets/emerald_wave_header.dart';
@@ -139,16 +140,24 @@ class _SetupPinScreenState extends State<SetupPinScreen>
     }
 
     if (!mounted) return;
+    final palette = AppPalette.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Row(
           children: [
-            Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-            SizedBox(width: 10),
-            Text('4-Digit Security PIN successfully activated!'),
+            Icon(Icons.check_circle_rounded, color: palette.primary, size: 20),
+            const SizedBox(width: 10),
+            Text(
+              '4-Digit Security PIN successfully activated!',
+              style: TextStyle(color: palette.text, fontWeight: FontWeight.w500),
+            ),
           ],
         ),
-        backgroundColor: AppColors.deepEmerald,
+        backgroundColor: palette.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: palette.border),
+        ),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -165,6 +174,7 @@ class _SetupPinScreenState extends State<SetupPinScreen>
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
     // Forced screen: Pop is disabled until 4-digit PIN is configured
     return PopScope(
       canPop: false,
@@ -175,7 +185,7 @@ class _SetupPinScreenState extends State<SetupPinScreen>
           statusBarBrightness: Brightness.dark,
         ),
         child: Scaffold(
-          backgroundColor: AppColors.offWhite,
+          backgroundColor: palette.background,
           body: Stack(
             children: [
               const Positioned.fill(
@@ -228,8 +238,9 @@ class _SetupPinScreenState extends State<SetupPinScreen>
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: palette.card,
                         borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: palette.border),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.05),
@@ -243,7 +254,7 @@ class _SetupPinScreenState extends State<SetupPinScreen>
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.deepEmerald,
+                          color: palette.primary,
                         ),
                       ),
                     ),
@@ -311,15 +322,15 @@ class _SetupPinScreenState extends State<SetupPinScreen>
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: palette.card,
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppColors.borderLight),
+                            border: Border.all(color: palette.border),
                           ),
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.fingerprint_rounded,
-                                color: AppColors.deepEmerald,
+                                color: palette.primary,
                                 size: 24,
                               ),
                               const SizedBox(width: 10),
@@ -329,13 +340,13 @@ class _SetupPinScreenState extends State<SetupPinScreen>
                                   style: GoogleFonts.inter(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.darkInk,
+                                    color: palette.text,
                                   ),
                                 ),
                               ),
                               Switch.adaptive(
                                 value: _enableBiometric,
-                                activeTrackColor: AppColors.deepEmerald,
+                                activeTrackColor: palette.primary,
                                 onChanged: (v) => setState(() => _enableBiometric = v),
                               ),
                             ],
@@ -348,7 +359,7 @@ class _SetupPinScreenState extends State<SetupPinScreen>
                     // Keypad
                     Padding(
                       padding: const EdgeInsets.only(bottom: 24),
-                      child: _buildKeypad(),
+                      child: _buildKeypad(palette),
                     ),
                   ],
                 ),
@@ -360,23 +371,23 @@ class _SetupPinScreenState extends State<SetupPinScreen>
     );
   }
 
-  Widget _buildKeypad() {
+  Widget _buildKeypad(AppPalette palette) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [_buildKey('1'), _buildKey('2'), _buildKey('3')],
+          children: [_buildKey('1', palette), _buildKey('2', palette), _buildKey('3', palette)],
         ),
         const SizedBox(height: 12),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [_buildKey('4'), _buildKey('5'), _buildKey('6')],
+          children: [_buildKey('4', palette), _buildKey('5', palette), _buildKey('6', palette)],
         ),
         const SizedBox(height: 12),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [_buildKey('7'), _buildKey('8'), _buildKey('9')],
+          children: [_buildKey('7', palette), _buildKey('8', palette), _buildKey('9', palette)],
         ),
         const SizedBox(height: 12),
         Row(
@@ -395,25 +406,29 @@ class _SetupPinScreenState extends State<SetupPinScreen>
                           style: GoogleFonts.inter(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.deepEmerald,
+                            color: palette.primary,
                           ),
                         ),
                       ),
                     ),
                   )
                 : const SizedBox(width: 68, height: 68),
-            _buildKey('0'),
+            _buildKey('0', palette),
             InkWell(
               onTap: _onDeleteTapped,
               borderRadius: BorderRadius.circular(36),
-              child: const SizedBox(
-                width: 68,
-                height: 68,
-                child: Center(
-                  child: Icon(
-                    Icons.backspace_outlined,
-                    color: AppColors.darkInk,
-                    size: 24,
+              child: Semantics(
+                label: 'Backspace',
+                button: true,
+                child: SizedBox(
+                  width: 68,
+                  height: 68,
+                  child: Center(
+                    child: Icon(
+                      Icons.backspace_outlined,
+                      color: palette.text,
+                      size: 24,
+                    ),
                   ),
                 ),
               ),
@@ -424,7 +439,7 @@ class _SetupPinScreenState extends State<SetupPinScreen>
     );
   }
 
-  Widget _buildKey(String digit) {
+  Widget _buildKey(String digit, AppPalette palette) {
     return InkWell(
       onTap: () => _onDigitTapped(digit),
       borderRadius: BorderRadius.circular(36),
@@ -433,8 +448,8 @@ class _SetupPinScreenState extends State<SetupPinScreen>
         height: 68,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: Colors.white,
-          border: Border.all(color: AppColors.borderLight),
+          color: palette.card,
+          border: Border.all(color: palette.border),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.03),
@@ -449,7 +464,7 @@ class _SetupPinScreenState extends State<SetupPinScreen>
             style: GoogleFonts.plusJakartaSans(
               fontSize: 22,
               fontWeight: FontWeight.w700,
-              color: AppColors.darkInk,
+              color: palette.text,
             ),
           ),
         ),

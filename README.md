@@ -94,6 +94,73 @@ To sign production release builds:
 
 ---
 
+## Theme System & Palette Architecture
+
+Raqmify features a single source of truth for color tokens, wired directly into `ThemeData` across Light and Dark themes.
+
+### Theme Tokens (`AppPalette`)
+
+Color tokens are accessed anywhere in the presentation layer using `AppPalette.of(context)`:
+
+- `background`: Base canvas and scaffold background.
+- `card`: Elevated content containers, cards, and bottom sheets.
+- `elevated`: Floating surfaces, dropdown overlays, and high-elevation modals.
+- `primary`: Signature deep emerald brand accent.
+- `onPrimary`: High-contrast foreground text/icon color for elements resting on primary surfaces (dark ink on teal in dark mode, crisp white in light mode).
+- `text`: High-emphasis primary headings and numbers.
+- `secondary`: Supporting descriptions, metadata, and timestamps (minimum 12 sp).
+- `gold`: Accent highlight for debt warnings, badges, and attention elements.
+- `goldText`: Readable gold treatment strictly for text elements.
+- `border`: Subtle card borders and list separators.
+- `borderStrong`: Form input outlines and focused control indicators.
+- `inputFill`: Text field surfaces and inactive filter chip backgrounds.
+- `error`: Form validation errors, destructive actions, and critical notifications.
+- `success`: Completed settlements, payment verification, and positive sync badges.
+- `warning`: Pending reviews, expiring notices, and temporary retention warnings.
+
+### ThemeData Integration
+
+`AppTheme.lightTheme` and `AppTheme.darkTheme` consume `AppPalette.light` and `AppPalette.dark` respectively, establishing consistent global defaults for `ColorScheme`, `scaffoldBackgroundColor`, `cardTheme`, `dividerColor`, `inputDecorationTheme`, `elevatedButtonTheme`, and `chipTheme`.
+
+---
+
+## Signature Motion & Animation System
+
+All motion widgets respect the system-level "Remove animations" accessibility setting (`MediaQuery.disableAnimationsOf(context)`).
+
+### 1. `RaqmifyLoader`
+- **Behavior**: Continuous looping 4-bar emerald wave animation with smooth sinusoidal phase offsets.
+- **When to Use**: During background data fetching, tab synchronization, and loading placeholders.
+- **Accessibility**: Automatically exposes Semantics label `"Loading"`. When animations are disabled, renders static mid-height bars.
+
+### 2. `RaqmifySuccess`
+- **Behavior**: Plays a single-shot animated checkmark with an expanding ripple ring, then invokes its `onDone` callback.
+- **When to Use**: Action completion modals, group creation confirmations, settlement approval flows, and the empty-debt "All Settled" screen.
+- **Accessibility**: When animations are disabled, invokes `onDone` immediately.
+
+### 3. `RaqmifyPrivacyMark`
+- **Behavior**: Three vertical bars driven by a `revealed` boolean property. In revealed mode, bars rise to staggered heights; in hidden mode, bars flatten into a quiet dimmed indicator.
+- **When to Use**: Exclusively paired with privacy toggles (Dashboard hero card, SplitVault header, and Settings privacy switch).
+- **Accessibility**: Exposes `"Balances visible"` and `"Balances hidden"` semantic labels.
+
+### 4. `runWithRise` Action Runner
+- **Behavior**: A unified asynchronous execution helper. Displays the Rise loader dialog only after 250 ms (preventing flicker for instant actions), guarantees at least 700 ms of visibility once shown, locks user touches and hardware back navigation, and optionally triggers `RaqmifySuccess`.
+- **When to Use**: All destructive flows (group deletion, expense removal), financial proof submissions, and verification workflows.
+
+### 5. `RaqmifyRefreshIndicator`
+- **Behavior**: Pull-to-refresh control styled with the app emerald palette, providing feedback on scrollable views.
+
+---
+
+## Glass Navigation Bar & Appearance
+
+- **`GlassNavBar`**: Floating bottom navigation bar with emerald glass styling, backdrop blur filter, and rounded selection indicator pill.
+- **Tab Layout**: Maintains five persistent destinations: Dashboard, Expenses, Analytics, SplitVault, and Settings.
+- **Content Clearance**: All scrollable screens include bottom padding of at least `kContentBottomInset` (100 dp) plus system insets to prevent the floating bar or FAB from obscuring interactive items.
+- **Reduce Transparency Setting**: Configurable under `Settings > Appearance > Reduce transparency`. When enabled, switches the translucent glass backdrop to an opaque theme-aware solid surface for users who prefer minimal visual noise or reduced GPU rendering load.
+
+---
+
 ## Development & Build Instructions
 
 ### Prerequisites

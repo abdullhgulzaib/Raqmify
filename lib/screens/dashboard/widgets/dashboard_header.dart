@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_icons.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../models/user_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/expense_provider.dart';
@@ -169,15 +170,23 @@ class _DashboardHeaderState extends State<DashboardHeader>
   }
 
   void _showHelpSupportDialog(BuildContext context) {
+    final palette = AppPalette.of(context);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        backgroundColor: palette.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            const Icon(Icons.help_outline_rounded, color: AppColors.deepEmerald, size: 22),
+            Icon(Icons.help_outline_rounded, color: palette.primary, size: 22),
             const SizedBox(width: 8),
-            Text('Help & Support', style: GoogleFonts.outfit(fontWeight: FontWeight.w700)),
+            Text(
+              'Help & Support',
+              style: GoogleFonts.outfit(
+                fontWeight: FontWeight.w700,
+                color: palette.text,
+              ),
+            ),
           ],
         ),
         content: Column(
@@ -186,27 +195,35 @@ class _DashboardHeaderState extends State<DashboardHeader>
           children: [
             Text(
               'Need assistance with your Raqmify wallet or SplitVault balances?',
-              style: GoogleFonts.outfit(fontSize: 13, color: AppColors.textMuted),
+              style: GoogleFonts.outfit(fontSize: 13, color: palette.secondary),
             ),
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF7F8F6),
+                color: palette.inputFill,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2EAE5)),
+                border: Border.all(color: palette.border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Customer Support Email:',
-                    style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                    style: GoogleFonts.outfit(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: palette.secondary,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     'support@raqmify.com',
-                    style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.deepEmerald),
+                    style: GoogleFonts.outfit(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: palette.primary,
+                    ),
                   ),
                 ],
               ),
@@ -214,15 +231,19 @@ class _DashboardHeaderState extends State<DashboardHeader>
             const SizedBox(height: 12),
             Text(
               'Raqmify Mobile v1.0.0 (Production Release)\nDesigned for high security and transparent financial tracking.',
-              style: GoogleFonts.outfit(fontSize: 11.5, color: AppColors.textMuted, height: 1.4),
+              style: GoogleFonts.outfit(
+                fontSize: 12,
+                color: palette.secondary,
+                height: 1.4,
+              ),
             ),
           ],
         ),
         actions: [
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.deepEmerald,
-              foregroundColor: Colors.white,
+              backgroundColor: palette.primary,
+              foregroundColor: palette.onPrimary,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: () => Navigator.pop(ctx),
@@ -286,6 +307,7 @@ class _DashboardHeaderState extends State<DashboardHeader>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final palette = AppPalette.of(context);
     final fullName = widget.user?.name.trim() ?? 'User';
     final firstName = fullName.isNotEmpty ? fullName.split(' ').first : 'User';
 
@@ -319,7 +341,7 @@ class _DashboardHeaderState extends State<DashboardHeader>
                   style: GoogleFonts.outfit(
                     fontSize: 21,
                     fontWeight: FontWeight.w800,
-                    color: isDark ? Colors.white : const Color(0xFF0B3D34),
+                    color: palette.text,
                     letterSpacing: -0.4,
                   ),
                 ),
@@ -330,93 +352,113 @@ class _DashboardHeaderState extends State<DashboardHeader>
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Notification Bell Icon (Deep Emerald)
-                InkWell(
-                  onTap: () => NotificationsSheet.show(context),
-                  borderRadius: BorderRadius.circular(24),
-                  child: SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Center(
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              color: isDark ? AppColors.darkCard : Colors.white,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: isDark ? AppColors.darkBorder : const Color(0xFFE2EAE5),
-                              ),
-                            ),
-                            child: Icon(
-                              AppIcons.notification,
-                              size: 19,
-                              color: isDark ? Colors.white : const Color(0xFF0B3D34),
-                            ),
-                          ),
-                          if (widget.hasUnreadNotifications)
-                            Positioned(
-                              right: -1,
-                              top: -1,
-                              child: Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: const BoxDecoration(
-                                  color: AppColors.errorRed,
+                // Notification Bell Icon
+                Tooltip(
+                  message: widget.hasUnreadNotifications
+                      ? 'Notifications (${widget.unreadCount} unread)'
+                      : 'Notifications',
+                  child: InkWell(
+                    onTap: () => NotificationsSheet.show(context),
+                    borderRadius: BorderRadius.circular(24),
+                    child: Semantics(
+                      label: widget.hasUnreadNotifications
+                          ? 'Notifications, ${widget.unreadCount} unread'
+                          : 'Notifications',
+                      button: true,
+                      excludeSemantics: true,
+                      child: SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Center(
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: palette.card,
                                   shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: palette.border,
+                                  ),
                                 ),
-                                constraints: const BoxConstraints(
-                                  minWidth: 16,
-                                  minHeight: 16,
+                                child: Icon(
+                                  AppIcons.notification,
+                                  size: 19,
+                                  color: palette.text,
                                 ),
-                                child: Center(
-                                  child: Text(
-                                    '${widget.unreadCount}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w700,
+                              ),
+                              if (widget.hasUnreadNotifications)
+                                Positioned(
+                                  right: -1,
+                                  top: -1,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: BoxDecoration(
+                                      color: palette.error,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    constraints: const BoxConstraints(
+                                      minWidth: 16,
+                                      minHeight: 16,
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        '${widget.unreadCount}',
+                                        style: TextStyle(
+                                          color: palette.onPrimary,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ),
-                        ],
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 4),
 
-                // Circular user profile/avatar button (Soft Sage #E7F1EC background)
-                InkWell(
-                  key: _profileKey,
-                  onTap: _toggleDropdown,
-                  borderRadius: BorderRadius.circular(24),
-                  child: SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Center(
-                      child: Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE7F1EC), // Soft Sage
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(0xFFE2EAE5),
-                            width: 1,
-                          ),
-                        ),
+                // Circular user profile/avatar button
+                Tooltip(
+                  message: 'Account menu',
+                  child: InkWell(
+                    key: _profileKey,
+                    onTap: _toggleDropdown,
+                    borderRadius: BorderRadius.circular(24),
+                    child: Semantics(
+                      label: 'Account menu',
+                      button: true,
+                      excludeSemantics: true,
+                      child: SizedBox(
+                        width: 48,
+                        height: 48,
                         child: Center(
-                          child: Text(
-                            firstName.isNotEmpty ? firstName[0].toUpperCase() : 'U',
-                            style: GoogleFonts.outfit(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFF0B3D34), // Deep Emerald
+                          child: Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: isDark ? palette.elevated : const Color(0xFFE7F1EC),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: palette.border,
+                                width: 1,
+                              ),
+                            ),
+                            child: Center(
+                              child: Text(
+                                firstName.isNotEmpty ? firstName[0].toUpperCase() : 'U',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark ? palette.primary : const Color(0xFF0B3D34),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -436,34 +478,37 @@ class _DashboardHeaderState extends State<DashboardHeader>
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '$greetingPrefix, $firstName!',
-                  style: GoogleFonts.outfit(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: isDark ? Colors.white : const Color(0xFF101817),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$greetingPrefix, $firstName!',
+                    style: GoogleFonts.outfit(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: palette.text,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  "Here's your financial overview.",
-                  style: GoogleFonts.outfit(
-                    fontSize: 13,
-                    color: isDark ? const Color(0xFF9EABA7) : const Color(0xFF61716D),
+                  const SizedBox(height: 3),
+                  Text(
+                    "Here's your financial overview.",
+                    style: GoogleFonts.outfit(
+                      fontSize: 13,
+                      color: palette.secondary,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
+            const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.darkCard : Colors.white,
+                color: palette.card,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: isDark ? AppColors.darkBorder : const Color(0xFFE2EAE5),
+                  color: palette.border,
                 ),
               ),
               child: Text(
@@ -471,7 +516,7 @@ class _DashboardHeaderState extends State<DashboardHeader>
                 style: GoogleFonts.outfit(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? AppColors.teal : const Color(0xFF0B3D34),
+                  color: palette.primary,
                 ),
               ),
             ),

@@ -76,6 +76,7 @@ class NetDebtBreakdownItem {
 class NetSettlementModel {
   final String fromUserId;
   final String fromUser;
+  final String fromUserPhone;
   final String toUserId;
   final String toUser;
   final double amount;
@@ -88,6 +89,7 @@ class NetSettlementModel {
   const NetSettlementModel({
     required this.fromUserId,
     required this.fromUser,
+    this.fromUserPhone = '',
     required this.toUserId,
     required this.toUser,
     required this.amount,
@@ -105,6 +107,7 @@ class NetSettlementModel {
       fromUser: json['fromUser'] is String
           ? json['fromUser'].toString()
           : (json['fromUserName']?.toString() ?? 'Roommate'),
+      fromUserPhone: json['fromUserPhone']?.toString().trim() ?? '',
       toUserId: extractId(json['toUserId'] ?? json['toUser']),
       toUser: json['toUser'] is String
           ? json['toUser'].toString()
@@ -129,6 +132,7 @@ class NetSettlementModel {
   Map<String, dynamic> toJson() => {
         'fromUserId': fromUserId,
         'fromUser': fromUser,
+        'fromUserPhone': fromUserPhone,
         'toUserId': toUserId,
         'toUser': toUser,
         'amount': amount,

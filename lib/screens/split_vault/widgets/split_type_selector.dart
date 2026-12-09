@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 
 class SplitTypeSelector extends StatelessWidget {
   final String selectedType;
@@ -14,21 +14,19 @@ class SplitTypeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final containerBg = isDark ? const Color(0xFF1E2826) : AppColors.surfaceSubtle;
-    final cardBg = isDark ? const Color(0xFF253330) : Colors.white;
+    final palette = AppPalette.of(context);
 
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: containerBg,
+        color: palette.inputFill,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
-          _buildSplitTypeTab(context, 'Equal', 'Equal Split', Icons.balance_rounded, cardBg),
-          _buildSplitTypeTab(context, 'Custom', 'Exact Amount', Icons.tune_rounded, cardBg),
-          _buildSplitTypeTab(context, 'Percentage', 'Percentage %', Icons.percent_rounded, cardBg),
+          _buildSplitTypeTab(context, 'Equal', 'Equal Split', Icons.balance_rounded, palette),
+          _buildSplitTypeTab(context, 'Custom', 'Exact Amount', Icons.tune_rounded, palette),
+          _buildSplitTypeTab(context, 'Percentage', 'Percentage %', Icons.percent_rounded, palette),
         ],
       ),
     );
@@ -39,7 +37,7 @@ class SplitTypeSelector extends StatelessWidget {
     String type,
     String label,
     IconData icon,
-    Color cardBg,
+    AppPalette palette,
   ) {
     final isSel = selectedType == type;
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -50,7 +48,7 @@ class SplitTypeSelector extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: isSel ? cardBg : Colors.transparent,
+            color: isSel ? palette.card : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
             boxShadow: isSel
                 ? [
@@ -68,15 +66,15 @@ class SplitTypeSelector extends StatelessWidget {
               Icon(
                 icon,
                 size: 16,
-                color: isSel ? AppColors.deepEmerald : (isDark ? Colors.white60 : AppColors.textMuted),
+                color: isSel ? palette.primary : palette.secondary,
               ),
               const SizedBox(height: 3),
               Text(
                 label,
                 style: GoogleFonts.outfit(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                  color: isSel ? AppColors.deepEmerald : (isDark ? Colors.white70 : AppColors.textMuted),
+                  color: isSel ? palette.primary : palette.secondary,
                 ),
               ),
             ],

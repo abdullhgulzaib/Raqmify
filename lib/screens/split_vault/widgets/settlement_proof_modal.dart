@@ -6,7 +6,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/constants/app_icons.dart';
+import '../../../core/network/result.dart';
+import '../../../core/widgets/raqmify_action.dart';
+import '../../../core/widgets/status_chip.dart';
 import '../../../models/net_settlement_model.dart';
 import '../../../models/split_expense_model.dart';
 import '../../../providers/expense_provider.dart';
@@ -25,7 +29,12 @@ class SettlementProofModal {
   }
 
   // Helper widget to display either base64 or network image safely
-  static Widget _buildImageWidget(String imageUrl, {double? height, BoxFit fit = BoxFit.cover}) {
+  static Widget _buildImageWidget(
+    String imageUrl, {
+    double? width,
+    double? height,
+    BoxFit fit = BoxFit.cover,
+  }) {
     if (imageUrl.startsWith('data:image')) {
       try {
         final commaIdx = imageUrl.indexOf(',');
@@ -34,7 +43,7 @@ class SettlementProofModal {
         return Image.memory(
           bytes,
           height: height,
-          width: double.infinity,
+          width: width,
           fit: fit,
           errorBuilder: (context, error, stackTrace) => _buildImageErrorPlaceholder(),
         );
@@ -45,7 +54,7 @@ class SettlementProofModal {
       return Image.network(
         imageUrl,
         height: height,
-        width: double.infinity,
+        width: width,
         fit: fit,
         errorBuilder: (context, error, stackTrace) => _buildImageErrorPlaceholder(),
       );
@@ -60,7 +69,7 @@ class SettlementProofModal {
       alignment: Alignment.center,
       child: Text(
         'Receipt image could not be loaded',
-        style: GoogleFonts.outfit(fontSize: 11, color: AppColors.textMuted),
+        style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
       ),
     );
   }
@@ -286,7 +295,7 @@ class SettlementProofModal {
                                 Text(
                                   'Ready to attach',
                                   style: GoogleFonts.outfit(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     color: AppColors.teal,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -295,6 +304,7 @@ class SettlementProofModal {
                             ),
                           ),
                           IconButton(
+                            tooltip: 'Remove receipt image',
                             icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.errorRed),
                             onPressed: isSubmitting
                                 ? null
@@ -359,31 +369,51 @@ class SettlementProofModal {
                           }
                         }
 
-                        final result = await splitProvider.createSettlement(
-                          toUserId: toUserId,
-                          groupId: groupId,
-                          amount: amount,
-                          method: method,
-                          transactionId: tid,
-                          imageUrl: base64Img,
-                          senderNote: noteController.text.trim(),
-                          currentUserId: currentUserId,
+                        if (!ctx.mounted) return;
+
+                        Result<SettlementModel>? settlementResult;
+                        final ok = await runWithRise(
+                          ctx,
+                          () async {
+                            settlementResult = await splitProvider.createSettlement(
+                              toUserId: toUserId,
+                              groupId: groupId,
+                              amount: amount,
+                              method: method,
+                              transactionId: tid,
+                              imageUrl: base64Img,
+                              senderNote: noteController.text.trim(),
+                              currentUserId: currentUserId,
+                            );
+                            return settlementResult?.isSuccess ?? false;
+                          },
+                          message: 'Sending proof',
+                          showSuccess: false,
                         );
 
                         if (!ctx.mounted) return;
 
-                        if (result.isSuccess) {
+                        if (ok && (settlementResult?.isSuccess ?? false)) {
                           Navigator.pop(ctx);
                           if (context.mounted) {
+                            final palette = AppPalette.of(context);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('Settlement proof submitted for Rs ${amount.toStringAsFixed(2)}. Awaiting verification.'),
-                                backgroundColor: AppColors.deepEmerald,
+                                content: Text(
+                                  'Settlement proof submitted for Rs ${amount.toStringAsFixed(2)}. Awaiting verification.',
+                                  style: TextStyle(color: palette.text, fontWeight: FontWeight.w500),
+                                ),
+                                backgroundColor: palette.card,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  side: BorderSide(color: palette.border),
+                                ),
+                                behavior: SnackBarBehavior.floating,
                               ),
                             );
                           }
                         } else {
-                          final failMsg = result.failureOrNull?.message ?? 'Failed to submit settlement proof.';
+                          final failMsg = settlementResult?.failureOrNull?.message ?? 'Failed to submit settlement proof.';
                           setDialogState(() {
                             isSubmitting = false;
                             if (failMsg.toLowerCase().contains('balance changed')) {
@@ -460,6 +490,14 @@ class SettlementProofModal {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
+                            Text('Status:', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
+                            const StatusChip.underReview(compact: true),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
                             Text('Net Amount:', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
                             Text(
                               'Rs ${settlement.amount.toStringAsFixed(2)}',
@@ -530,33 +568,40 @@ class SettlementProofModal {
                     ),
                     const SizedBox(height: 6),
                     GestureDetector(
-                      onTap: () => _showFullScreenReceipt(context, proof.imageUrl),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: Stack(
-                          alignment: Alignment.bottomRight,
-                          children: [
-                            _buildImageWidget(proof.imageUrl, height: 120),
-                            Container(
-                              margin: const EdgeInsets.all(6),
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.65),
-                                borderRadius: BorderRadius.circular(6),
+                      onTap: () => _showFullScreenReceipt(
+                        context,
+                        proof.imageUrl,
+                        heroTag: 'receipt_net_${settlement.id}',
+                      ),
+                      child: Hero(
+                        tag: 'receipt_net_${settlement.id}',
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Stack(
+                            alignment: Alignment.bottomRight,
+                            children: [
+                              _buildImageWidget(proof.imageUrl, height: 120),
+                              Container(
+                                margin: const EdgeInsets.all(6),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.65),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.zoom_in_rounded, size: 14, color: Colors.white),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      'Pinch & Zoom',
+                                      style: GoogleFonts.outfit(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w600),
+                                    ),
+                                  ],
+                                ),
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.zoom_in_rounded, size: 14, color: Colors.white),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    'Pinch & Zoom',
-                                    style: GoogleFonts.outfit(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w600),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -588,7 +633,7 @@ class SettlementProofModal {
                   const SizedBox(height: 12),
                   Text(
                     'Verify funds received before approving. Approval clears mutual balances.',
-                    style: GoogleFonts.outfit(fontSize: 11, color: AppColors.textMuted),
+                    style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
                   ),
                 ],
               ),
@@ -626,23 +671,32 @@ class SettlementProofModal {
                           ),
                         );
 
-                        if (reasonResult == null) return;
+                        if (reasonResult == null || !ctx.mounted) return;
 
                         setDialogState(() {
                           isProcessing = true;
                           inlineError = null;
                         });
 
-                        final res = await splitProvider.verifySettlement(
-                          settlementId: settlement.id,
-                          approve: false,
-                          reason: reasonResult,
-                          currentUserId: currentUserId,
+                        Result<void>? rejectResult;
+                        final ok = await runWithRise(
+                          ctx,
+                          () async {
+                            rejectResult = await splitProvider.verifySettlement(
+                              settlementId: settlement.id,
+                              approve: false,
+                              reason: reasonResult,
+                              currentUserId: currentUserId,
+                            );
+                            return rejectResult?.isSuccess ?? false;
+                          },
+                          message: 'Updating',
+                          showSuccess: false,
                         );
 
                         if (!ctx.mounted) return;
 
-                        if (res.isSuccess) {
+                        if (ok && (rejectResult?.isSuccess ?? false)) {
                           Navigator.pop(ctx);
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -655,7 +709,7 @@ class SettlementProofModal {
                         } else {
                           setDialogState(() {
                             isProcessing = false;
-                            inlineError = res.failureOrNull?.message ?? 'Failed to reject settlement.';
+                            inlineError = rejectResult?.failureOrNull?.message ?? 'Failed to reject settlement.';
                           });
                         }
                       },
@@ -675,30 +729,48 @@ class SettlementProofModal {
                           inlineError = null;
                         });
 
-                        final result = await splitProvider.verifySettlement(
-                          settlementId: settlement.id,
-                          approve: true,
-                          currentUserId: currentUserId,
+                        Result<void>? approveResult;
+                        final ok = await runWithRise(
+                          ctx,
+                          () async {
+                            approveResult = await splitProvider.verifySettlement(
+                              settlementId: settlement.id,
+                              approve: true,
+                              currentUserId: currentUserId,
+                            );
+                            return approveResult?.isSuccess ?? false;
+                          },
+                          message: 'Verifying payment',
+                          showSuccess: true,
                         );
 
                         if (!ctx.mounted) return;
 
-                        if (result.isSuccess) {
+                        if (ok && (approveResult?.isSuccess ?? false)) {
                           // Await server confirmation, then refresh personal expenses list
                           unawaited(expenseProvider.fetchExpenses());
                           Navigator.pop(ctx);
                           if (context.mounted) {
+                            final palette = AppPalette.of(context);
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Settlement approved! All mutual debts cleared and recorded.'),
-                                backgroundColor: AppColors.deepEmerald,
+                              SnackBar(
+                                content: Text(
+                                  'Settlement approved! All mutual debts cleared and recorded.',
+                                  style: TextStyle(color: palette.text, fontWeight: FontWeight.w500),
+                                ),
+                                backgroundColor: palette.card,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  side: BorderSide(color: palette.border),
+                                ),
+                                behavior: SnackBarBehavior.floating,
                               ),
                             );
                           }
                         } else {
                           setDialogState(() {
                             isProcessing = false;
-                            inlineError = result.failureOrNull?.message ?? 'Failed to approve settlement.';
+                            inlineError = approveResult?.failureOrNull?.message ?? 'Failed to approve settlement.';
                           });
                         }
                       },
@@ -920,7 +992,7 @@ class SettlementProofModal {
                                 Text(
                                   'Ready to attach',
                                   style: GoogleFonts.outfit(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     color: AppColors.teal,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -929,6 +1001,7 @@ class SettlementProofModal {
                             ),
                           ),
                           IconButton(
+                            tooltip: 'Remove receipt image',
                             icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.errorRed),
                             onPressed: isSubmitting
                                 ? null
@@ -993,30 +1066,50 @@ class SettlementProofModal {
                           }
                         }
 
-                        final result = await splitProvider.submitProof(
-                          expenseId: expenseId,
-                          userId: userId,
-                          transactionId: tid,
-                          paymentMethod: method,
-                          imageUrl: base64Img,
+                        if (!ctx.mounted) return;
+
+                        Result<void>? submitResult;
+                        final ok = await runWithRise(
+                          ctx,
+                          () async {
+                            submitResult = await splitProvider.submitProof(
+                              expenseId: expenseId,
+                              userId: userId,
+                              transactionId: tid,
+                              paymentMethod: method,
+                              imageUrl: base64Img,
+                            );
+                            return submitResult?.isSuccess ?? false;
+                          },
+                          message: 'Sending proof',
+                          showSuccess: false,
                         );
 
                         if (!ctx.mounted) return;
 
-                        if (result.isSuccess) {
+                        if (ok && (submitResult?.isSuccess ?? false)) {
                           Navigator.pop(ctx);
                           if (context.mounted) {
+                            final palette = AppPalette.of(context);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('Proof TID $tid submitted for verification.'),
-                                backgroundColor: AppColors.deepEmerald,
+                                content: Text(
+                                  'Proof TID $tid submitted for verification.',
+                                  style: TextStyle(color: palette.text, fontWeight: FontWeight.w500),
+                                ),
+                                backgroundColor: palette.card,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  side: BorderSide(color: palette.border),
+                                ),
+                                behavior: SnackBarBehavior.floating,
                               ),
                             );
                           }
                         } else {
                           setDialogState(() {
                             isSubmitting = false;
-                            errorMessage = result.failureOrNull?.message ?? 'Failed to submit proof. Try again.';
+                            errorMessage = submitResult?.failureOrNull?.message ?? 'Failed to submit proof. Try again.';
                           });
                         }
                       },
@@ -1085,6 +1178,14 @@ class SettlementProofModal {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
+                            Text('Status:', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
+                            StatusChip.fromStatus(share.status, compact: true),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
                             Text('Amount Claimed:', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
                             Text(
                               'Rs ${share.amount.toStringAsFixed(2)}',
@@ -1139,33 +1240,40 @@ class SettlementProofModal {
                     ),
                     const SizedBox(height: 6),
                     GestureDetector(
-                      onTap: () => _showFullScreenReceipt(context, share.proofImageUrl!),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: Stack(
-                          alignment: Alignment.bottomRight,
-                          children: [
-                            _buildImageWidget(share.proofImageUrl!, height: 120),
-                            Container(
-                              margin: const EdgeInsets.all(6),
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.65),
-                                borderRadius: BorderRadius.circular(6),
+                      onTap: () => _showFullScreenReceipt(
+                        context,
+                        share.proofImageUrl!,
+                        heroTag: 'receipt_split_${expense.id}_${share.userId}',
+                      ),
+                      child: Hero(
+                        tag: 'receipt_split_${expense.id}_${share.userId}',
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Stack(
+                            alignment: Alignment.bottomRight,
+                            children: [
+                              _buildImageWidget(share.proofImageUrl!, height: 120),
+                              Container(
+                                margin: const EdgeInsets.all(6),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.65),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.zoom_in_rounded, size: 14, color: Colors.white),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      'Pinch & Zoom',
+                                      style: GoogleFonts.outfit(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w600),
+                                    ),
+                                  ],
+                                ),
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.zoom_in_rounded, size: 14, color: Colors.white),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    'Pinch & Zoom',
-                                    style: GoogleFonts.outfit(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w600),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -1197,7 +1305,7 @@ class SettlementProofModal {
                   const SizedBox(height: 12),
                   Text(
                     'Verify against your wallet or bank statement before confirming.',
-                    style: GoogleFonts.outfit(fontSize: 11, color: AppColors.textMuted),
+                    style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
                   ),
                 ],
               ),
@@ -1212,15 +1320,24 @@ class SettlementProofModal {
                           inlineError = null;
                         });
 
-                        final res = await splitProvider.verifyProof(
-                          expenseId: expense.id,
-                          userId: share.userId,
-                          approve: false,
+                        Result<void>? rejectResult;
+                        final ok = await runWithRise(
+                          ctx,
+                          () async {
+                            rejectResult = await splitProvider.verifyProof(
+                              expenseId: expense.id,
+                              userId: share.userId,
+                              approve: false,
+                            );
+                            return rejectResult?.isSuccess ?? false;
+                          },
+                          message: 'Updating',
+                          showSuccess: false,
                         );
 
                         if (!ctx.mounted) return;
 
-                        if (res.isSuccess) {
+                        if (ok && (rejectResult?.isSuccess ?? false)) {
                           Navigator.pop(ctx);
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -1233,7 +1350,7 @@ class SettlementProofModal {
                         } else {
                           setDialogState(() {
                             isProcessing = false;
-                            inlineError = res.failureOrNull?.message ?? 'Failed to reject proof.';
+                            inlineError = rejectResult?.failureOrNull?.message ?? 'Failed to reject proof.';
                           });
                         }
                       },
@@ -1253,30 +1370,48 @@ class SettlementProofModal {
                           inlineError = null;
                         });
 
-                        final result = await splitProvider.verifyProof(
-                          expenseId: expense.id,
-                          userId: share.userId,
-                          approve: true,
+                        Result<void>? approveResult;
+                        final ok = await runWithRise(
+                          ctx,
+                          () async {
+                            approveResult = await splitProvider.verifyProof(
+                              expenseId: expense.id,
+                              userId: share.userId,
+                              approve: true,
+                            );
+                            return approveResult?.isSuccess ?? false;
+                          },
+                          message: 'Verifying payment',
+                          showSuccess: true,
                         );
 
                         if (!ctx.mounted) return;
 
-                        if (result.isSuccess) {
+                        if (ok && (approveResult?.isSuccess ?? false)) {
                           // Refresh personal expenses list
                           unawaited(expenseProvider.fetchExpenses());
                           Navigator.pop(ctx);
                           if (context.mounted) {
+                            final palette = AppPalette.of(context);
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Payment verified and marked Settled.'),
-                                backgroundColor: AppColors.deepEmerald,
+                              SnackBar(
+                                content: Text(
+                                  'Payment verified and marked Settled.',
+                                  style: TextStyle(color: palette.text, fontWeight: FontWeight.w500),
+                                ),
+                                backgroundColor: palette.card,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  side: BorderSide(color: palette.border),
+                                ),
+                                behavior: SnackBarBehavior.floating,
                               ),
                             );
                           }
                         } else {
                           setDialogState(() {
                             isProcessing = false;
-                            inlineError = result.failureOrNull?.message ?? 'Failed to verify payment.';
+                            inlineError = approveResult?.failureOrNull?.message ?? 'Failed to verify payment.';
                           });
                         }
                       },
@@ -1296,7 +1431,7 @@ class SettlementProofModal {
   }
 
   // --- Full Screen Zoomable Viewer ---
-  static void _showFullScreenReceipt(BuildContext context, String imageUrl) {
+  static void _showFullScreenReceipt(BuildContext context, String imageUrl, {String? heroTag}) {
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
@@ -1308,13 +1443,19 @@ class SettlementProofModal {
               child: InteractiveViewer(
                 minScale: 0.8,
                 maxScale: 4.0,
-                child: _buildImageWidget(imageUrl, fit: BoxFit.contain),
+                child: heroTag != null
+                    ? Hero(
+                        tag: heroTag,
+                        child: _buildImageWidget(imageUrl, fit: BoxFit.contain),
+                      )
+                    : _buildImageWidget(imageUrl, fit: BoxFit.contain),
               ),
             ),
             Positioned(
               top: 40,
               right: 20,
               child: IconButton(
+                tooltip: 'Close preview',
                 icon: const Icon(Icons.close_rounded, color: Colors.white, size: 30),
                 onPressed: () => Navigator.pop(ctx),
               ),

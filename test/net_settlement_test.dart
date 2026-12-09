@@ -153,6 +153,7 @@ void main() {
       final json = {
         'fromUserId': 'user_alice',
         'fromUser': 'Alice',
+        'fromUserPhone': '03119876543',
         'toUserId': 'user_bob_1',
         'toUser': 'Bob Smith',
         'amount': 1250.0,
@@ -187,6 +188,7 @@ void main() {
       final model = NetSettlementModel.fromJson(json);
       expect(model.fromUserId, equals('user_alice'));
       expect(model.fromUser, equals('Alice'));
+      expect(model.fromUserPhone, equals('03119876543'));
       expect(model.toUserId, equals('user_bob_1'));
       expect(model.toUser, equals('Bob Smith'));
       expect(model.amount, equals(1250.0));

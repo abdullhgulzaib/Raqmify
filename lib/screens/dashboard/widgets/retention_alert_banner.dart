@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/constants/app_icons.dart';
 import '../../../core/services/retention_service.dart';
 import '../../../core/utils/pdf_generator.dart';
@@ -66,7 +67,7 @@ class RetentionAlertBanner extends StatelessWidget {
                 child: Text(
                   '${status.daysRemaining}d left',
                   style: GoogleFonts.outfit(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: AppColors.errorRed,
                   ),
@@ -78,7 +79,7 @@ class RetentionAlertBanner extends StatelessWidget {
                   icon: const Icon(Icons.close_rounded, size: 18),
                   color: isDark ? Colors.white70 : const Color(0xFF991B1B),
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                   tooltip: 'Dismiss alert',
                   onPressed: onDismiss,
                 ),
@@ -106,10 +107,18 @@ class RetentionAlertBanner extends StatelessWidget {
                   periodName: 'Retention Backup (Past 60 Days)',
                 );
                 onDismiss?.call();
+                final palette = AppPalette.of(context);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('PDF statement exported. Retention notice dismissed.'),
-                    backgroundColor: AppColors.deepEmerald,
+                  SnackBar(
+                    content: Text(
+                      'PDF statement exported. Retention notice dismissed.',
+                      style: TextStyle(color: palette.text, fontWeight: FontWeight.w500),
+                    ),
+                    backgroundColor: palette.card,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: BorderSide(color: palette.border),
+                    ),
                     behavior: SnackBarBehavior.floating,
                   ),
                 );

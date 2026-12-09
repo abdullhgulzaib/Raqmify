@@ -6,8 +6,12 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_icons.dart';
 import '../../core/services/retention_service.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/widgets/app_empty_state.dart';
+import '../../core/widgets/raqmify_refresh_indicator.dart';
+import '../../core/widgets/skeleton.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/expense_provider.dart';
 import '../../providers/notification_provider.dart';
@@ -85,12 +89,12 @@ class _DashboardTabState extends State<DashboardTab> {
     final amountYouOwe = splitProvider.getAmountYouOwe(currentUserId);
 
     final recentExpenses = expenseProvider.expenses.take(5).toList();
+    final palette = AppPalette.of(context);
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkSurface : AppColors.offWhite,
+      backgroundColor: palette.background,
       body: SafeArea(
-        child: RefreshIndicator(
-          color: AppColors.deepEmerald,
+        child: RaqmifyRefreshIndicator(
           onRefresh: () async {
             if (kDebugMode && auth.isDemoUser) {
               // In debug demo mode, don't overwrite mock state
@@ -102,7 +106,7 @@ class _DashboardTabState extends State<DashboardTab> {
             _checkRetention();
           },
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 100), // U7: Bottom padding >= 88 dp for FAB
+            padding: EdgeInsets.fromLTRB(20, 14, 20, kContentBottomInset + MediaQuery.of(context).padding.bottom),
             children: [
               // 1. Header (Profile, Notification Bell with real count, Greeting, Date)
               DashboardHeader(
@@ -127,24 +131,30 @@ class _DashboardTabState extends State<DashboardTab> {
                 ),
 
               // 3. Main Total Balance & Daily Average Card (Q2, U3)
-              DashboardBalanceCard(
-                monthTotal: expenseProvider.currentMonthTotal,
-                dynamicDailyAvg: expenseProvider.dynamicDailyAverage,
-                isPrivacyMasked: isMasked,
-                onToggleMask: () => auth.togglePrivacyMask(force: true),
-                onAddExpense: () => _openAddExpenseModal(context),
-                onSplitBill: widget.onNavigateToSplit,
-                onAnalytics: widget.onNavigateToExpenses,
-              ),
+              if (expenseProvider.isLoading && expenseProvider.expenses.isEmpty)
+                const SkeletonDashboardCard()
+              else
+                DashboardBalanceCard(
+                  monthTotal: expenseProvider.currentMonthTotal,
+                  dynamicDailyAvg: expenseProvider.dynamicDailyAverage,
+                  isPrivacyMasked: isMasked,
+                  onToggleMask: () => auth.togglePrivacyMask(force: true),
+                  onAddExpense: () => _openAddExpenseModal(context),
+                  onSplitBill: widget.onNavigateToSplit,
+                  onAnalytics: widget.onNavigateToExpenses,
+                ),
               const SizedBox(height: 18),
 
               // 4. SplitVault Summary Card (S8)
-              DashboardSplitSummaryCard(
-                amountYoureOwed: amountYoureOwed,
-                amountYouOwe: amountYouOwe,
-                isMasked: isMasked,
-                onViewVault: widget.onNavigateToSplit,
-              ),
+              if (splitProvider.isLoading && splitProvider.groups.isEmpty)
+                const SkeletonSplitSummaryCard()
+              else
+                DashboardSplitSummaryCard(
+                  amountYoureOwed: amountYoureOwed,
+                  amountYouOwe: amountYouOwe,
+                  isMasked: isMasked,
+                  onViewVault: widget.onNavigateToSplit,
+                ),
               const SizedBox(height: 22),
 
               // 5. Recent Activity Header
@@ -178,7 +188,17 @@ class _DashboardTabState extends State<DashboardTab> {
               const SizedBox(height: 12),
 
               // 6. Recent Transactions List or AppEmptyState (U1, Q3)
-              if (recentExpenses.isEmpty)
+              if (expenseProvider.isLoading && recentExpenses.isEmpty)
+                const Column(
+                  children: [
+                    SkeletonExpenseTile(),
+                    SizedBox(height: 10),
+                    SkeletonExpenseTile(),
+                    SizedBox(height: 10),
+                    SkeletonExpenseTile(),
+                  ],
+                )
+              else if (recentExpenses.isEmpty)
                 AppEmptyState(
                   icon: AppIcons.receipt,
                   title: 'No recent expenses',

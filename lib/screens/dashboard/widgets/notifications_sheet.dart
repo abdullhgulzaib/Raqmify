@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_icons.dart';
 import '../../../core/widgets/app_empty_state.dart';
+import '../../../core/widgets/raqmify_motion.dart';
+import '../../../core/widgets/raqmify_refresh_indicator.dart';
 import '../../../models/notification_model.dart';
 import '../../../providers/notification_provider.dart';
 
@@ -153,15 +155,14 @@ class NotificationsSheet extends StatelessWidget {
               // List of notifications or AppEmptyState (U1, F3)
               Expanded(
                 child: notifProvider.isLoading && notifications.isEmpty
-                    ? const Center(child: CircularProgressIndicator(color: AppColors.deepEmerald))
+                    ? const Center(child: RaqmifyLoader(size: 48))
                     : notifications.isEmpty
                         ? const AppEmptyState(
                             icon: AppIcons.notification,
                             title: 'You are all caught up',
                             message: 'No new notifications right now.',
                           )
-                        : RefreshIndicator(
-                            color: AppColors.deepEmerald,
+                        : RaqmifyRefreshIndicator(
                             onRefresh: () => notifProvider.fetchNotifications(),
                             child: ListView.separated(
                               physics: const AlwaysScrollableScrollPhysics(),
@@ -259,7 +260,7 @@ class NotificationsSheet extends StatelessWidget {
                       ),
                       Text(
                         DateFormat('hh:mm a').format(notif.createdAt),
-                        style: GoogleFonts.outfit(fontSize: 11, color: isDark ? Colors.grey[400] : AppColors.textMuted),
+                        style: GoogleFonts.outfit(fontSize: 12, color: isDark ? Colors.grey[400] : AppColors.textMuted),
                       ),
                     ],
                   ),
