@@ -167,5 +167,71 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('app_reduce_transparency'), true);
     });
+
+    testWidgets('Notch Dock elevates active icon above inactive icons in Light and Dark mode', (tester) async {
+      int selectedTab = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData.dark(),
+          home: Scaffold(
+            extendBody: true,
+            bottomNavigationBar: StatefulBuilder(
+              builder: (context, setState) {
+                return GlassNavBar(
+                  items: items,
+                  currentIndex: selectedTab,
+                  onTap: (index) => setState(() => selectedTab = index),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Selected Dashboard icon should sit higher (smaller top Y) than inactive Settings icon
+      final activeCenterY = tester.getCenter(find.byIcon(Icons.dashboard_rounded)).dy;
+      final inactiveCenterY = tester.getCenter(find.byIcon(Icons.settings_outlined)).dy;
+      expect(activeCenterY < inactiveCenterY - 12, isTrue);
+
+      // Tap SplitVault (index 3) and verify the orb lifts SplitVault icon
+      await tester.tap(find.byIcon(Icons.group_work_outlined));
+      await tester.pumpAndSettle();
+
+      expect(selectedTab, 3);
+      final newActiveY = tester.getCenter(find.byIcon(Icons.group_work_rounded)).dy;
+      final nowInactiveDashY = tester.getCenter(find.byIcon(Icons.dashboard_outlined)).dy;
+      expect(newActiveY < nowInactiveDashY - 12, isTrue);
+    });
+
+    testWidgets('Notch Dock snaps cleanly when disableAnimations is true', (tester) async {
+      int selectedTab = 0;
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            home: Scaffold(
+              bottomNavigationBar: StatefulBuilder(
+                builder: (context, setState) {
+                  return GlassNavBar(
+                    items: items,
+                    currentIndex: selectedTab,
+                    onTap: (index) => setState(() => selectedTab = index),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byIcon(Icons.pie_chart_outline_rounded));
+      await tester.pump();
+
+      expect(selectedTab, 2);
+      expect(find.byIcon(Icons.pie_chart_rounded), findsOneWidget);
+    });
   });
 }

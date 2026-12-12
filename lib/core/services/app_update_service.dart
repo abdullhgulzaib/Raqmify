@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Current app semantic version (keep in sync with pubspec.yaml `version:`).
-const String kCurrentAppVersion = '1.2.1';
+const String kCurrentAppVersion = '1.2.2';
 
 const String _kLatestReleaseApiUrl =
     'https://api.github.com/repos/abdullhgulzaib/Raqmify/releases/latest';
