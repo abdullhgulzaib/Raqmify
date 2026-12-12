@@ -108,6 +108,23 @@ class ExpenseModel {
     };
   }
 
+  /// Clean payload for POST/PUT API calls (omits client-only temp `id` and `syncStatus`
+  /// so Mongoose never attempts to cast a local `exp_...` ID into an ObjectId).
+  Map<String, dynamic> toApiPayload() {
+    return {
+      'title': title,
+      'amount': amount,
+      'category': category,
+      'date': date.toIso8601String(),
+      'paymentMethod': paymentMethod,
+      'notes': notes,
+      'status': status,
+      if (groupId != null && groupId!.isNotEmpty) 'groupId': groupId,
+      if (splitExpenseId != null && splitExpenseId!.isNotEmpty)
+        'splitExpenseId': splitExpenseId,
+    };
+  }
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

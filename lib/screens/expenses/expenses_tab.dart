@@ -197,7 +197,6 @@ class _ExpensesTabState extends State<ExpensesTab> {
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         final palette = AppPalette.of(ctx);
-        final isLocked = exp.isGroupLinked;
 
         return Container(
           padding: EdgeInsets.fromLTRB(
@@ -239,33 +238,31 @@ class _ExpensesTabState extends State<ExpensesTab> {
                       ),
                     ),
                   ),
-                  if (!isLocked) ...[
-                    IconButton(
-                      icon: Icon(
-                        Icons.edit_outlined,
-                        color: palette.primary,
-                      ),
-                      tooltip: 'Edit Expense',
-                      onPressed: () async {
-                        final verified = await SecurityVerificationModal.verify(
-                          ctx,
-                          title: 'Authorize Edit',
-                          subtitle: 'Scan fingerprint or enter PIN to edit expense',
-                        );
-                        if (!verified || !ctx.mounted) return;
-                        Navigator.pop(ctx);
-                        await AddExpenseBottomSheet.edit(ctx, exp);
-                      },
+                  IconButton(
+                    icon: Icon(
+                      Icons.edit_outlined,
+                      color: palette.primary,
                     ),
-                    IconButton(
-                      icon: Icon(AppIcons.trash, color: palette.error),
-                      tooltip: 'Delete Expense',
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        _deleteExpenseWithUndo(exp, isMasked: isMasked);
-                      },
-                    ),
-                  ],
+                    tooltip: 'Edit Expense',
+                    onPressed: () async {
+                      final verified = await SecurityVerificationModal.verify(
+                        ctx,
+                        title: 'Authorize Edit',
+                        subtitle: 'Scan fingerprint or enter PIN to edit expense',
+                      );
+                      if (!verified || !ctx.mounted) return;
+                      Navigator.pop(ctx);
+                      await AddExpenseBottomSheet.edit(ctx, exp);
+                    },
+                  ),
+                  IconButton(
+                    icon: Icon(AppIcons.trash, color: palette.error),
+                    tooltip: 'Delete Expense',
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _deleteExpenseWithUndo(exp, isMasked: isMasked);
+                    },
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -277,33 +274,6 @@ class _ExpensesTabState extends State<ExpensesTab> {
                   color: palette.primary,
                 ),
               ),
-              if (isLocked) ...[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: palette.tealSoft,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: palette.border),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.lock_outline_rounded, size: 16, color: palette.primary),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Managed in SplitVault. Delete the shared expense there.',
-                          style: GoogleFonts.outfit(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w500,
-                            color: palette.text,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
               const SizedBox(height: 16),
               Divider(color: palette.border),
               const SizedBox(height: 12),
@@ -329,23 +299,21 @@ class _ExpensesTabState extends State<ExpensesTab> {
                       child: Text('Close', style: GoogleFonts.outfit(fontWeight: FontWeight.w600)),
                     ),
                   ),
-                  if (!isLocked) ...[
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: FilledButton.icon(
-                        icon: const Icon(Icons.edit_rounded, size: 18),
-                        label: Text('Edit Expense', style: GoogleFonts.outfit(fontWeight: FontWeight.w600)),
-                        onPressed: () {
-                          Navigator.pop(ctx);
-                          AddExpenseBottomSheet.edit(ctx, exp);
-                        },
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      icon: const Icon(Icons.edit_rounded, size: 18),
+                      label: Text('Edit Expense', style: GoogleFonts.outfit(fontWeight: FontWeight.w600)),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        AddExpenseBottomSheet.edit(ctx, exp);
+                      },
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                     ),
-                  ],
+                  ),
                 ],
               ),
             ],
@@ -580,7 +548,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
             ),
           ),
 
-          if (!_swipeHintDismissed && filteredExpenses.any((e) => !e.isGroupLinked))
+          if (!_swipeHintDismissed && filteredExpenses.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Container(
@@ -658,7 +626,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
                               final exp = filteredExpenses[index];
                               final isSyncFailed = exp.syncStatus == 'failed';
                               final isSyncPending = exp.syncStatus == 'pending';
-                              final isLocked = exp.isGroupLinked;
+                              final isGroupShare = exp.isGroupLinked;
 
                               final rowCard = InkWell(
                                 onTap: () => _showExpenseDetail(exp, isMasked),
@@ -694,29 +662,15 @@ class _ExpensesTabState extends State<ExpensesTab> {
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            Row(
-                                              children: [
-                                                Expanded(
-                                                  child: Text(
-                                                    exp.title,
-                                                    maxLines: 1,
-                                                    overflow: TextOverflow.ellipsis,
-                                                    style: GoogleFonts.outfit(
-                                                      fontSize: 15,
-                                                      fontWeight: FontWeight.w600,
-                                                      color: palette.text,
-                                                    ),
-                                                  ),
-                                                ),
-                                                if (isLocked) ...[
-                                                  const SizedBox(width: 6),
-                                                  Icon(
-                                                    Icons.lock_outline_rounded,
-                                                    size: 14,
-                                                    color: palette.secondary,
-                                                  ),
-                                                ],
-                                              ],
+                                            Text(
+                                              exp.title,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: GoogleFonts.outfit(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w600,
+                                                color: palette.text,
+                                              ),
                                             ),
                                             const SizedBox(height: 4),
                                             Wrap(
@@ -746,7 +700,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
                                                     ),
                                                   ),
                                                 ),
-                                                if (isLocked)
+                                                if (isGroupShare)
                                                   Container(
                                                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                                     decoration: BoxDecoration(
@@ -829,52 +783,50 @@ class _ExpensesTabState extends State<ExpensesTab> {
                                 ),
                                 child: KeyedSubtree(
                                   key: ValueKey(exp.id),
-                                  child: isLocked
-                                      ? rowCard
-                                      : Semantics(
-                                          customSemanticsActions: {
-                                            const CustomSemanticsAction(label: 'Delete'): () =>
-                                                _deleteExpenseWithUndo(exp, isMasked: isMasked),
-                                          },
-                                          child: Dismissible(
-                                            key: Key(exp.id),
-                                            direction: DismissDirection.startToEnd,
-                                            dismissThresholds: const {
-                                              DismissDirection.startToEnd: 0.4,
-                                            },
-                                            onUpdate: (details) {
-                                              if (details.reached && !details.previousReached) {
-                                                unawaited(HapticFeedback.selectionClick());
-                                              }
-                                            },
-                                            confirmDismiss: (_) => _confirmTwoStepDelete(exp, isMasked),
-                                            background: Container(
-                                              alignment: Alignment.centerLeft,
-                                              padding: const EdgeInsets.only(left: 20),
-                                              decoration: BoxDecoration(
-                                                color: palette.error,
-                                                borderRadius: BorderRadius.circular(20),
-                                              ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Icon(AppIcons.trash, color: palette.onPrimary),
-                                                  const SizedBox(width: 8),
-                                                  Text(
-                                                    'Delete',
-                                                    style: GoogleFonts.outfit(
-                                                      color: palette.onPrimary,
-                                                      fontWeight: FontWeight.w700,
-                                                      fontSize: 14,
-                                                    ),
-                                                  ),
-                                                ],
+                                  child: Semantics(
+                                    customSemanticsActions: {
+                                      const CustomSemanticsAction(label: 'Delete'): () =>
+                                          _deleteExpenseWithUndo(exp, isMasked: isMasked),
+                                    },
+                                    child: Dismissible(
+                                      key: Key(exp.id),
+                                      direction: DismissDirection.startToEnd,
+                                      dismissThresholds: const {
+                                        DismissDirection.startToEnd: 0.4,
+                                      },
+                                      onUpdate: (details) {
+                                        if (details.reached && !details.previousReached) {
+                                          unawaited(HapticFeedback.selectionClick());
+                                        }
+                                      },
+                                      confirmDismiss: (_) => _confirmTwoStepDelete(exp, isMasked),
+                                      background: Container(
+                                        alignment: Alignment.centerLeft,
+                                        padding: const EdgeInsets.only(left: 20),
+                                        decoration: BoxDecoration(
+                                          color: palette.error,
+                                          borderRadius: BorderRadius.circular(20),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(AppIcons.trash, color: palette.onPrimary),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              'Delete',
+                                              style: GoogleFonts.outfit(
+                                                color: palette.onPrimary,
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 14,
                                               ),
                                             ),
-                                            onDismissed: (_) => _performDeleteWithUndo(exp),
-                                            child: rowCard,
-                                          ),
+                                          ],
                                         ),
+                                      ),
+                                      onDismissed: (_) => _performDeleteWithUndo(exp),
+                                      child: rowCard,
+                                    ),
+                                  ),
                                 ),
                               );
                             },

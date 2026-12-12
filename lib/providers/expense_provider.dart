@@ -279,7 +279,7 @@ class ExpenseProvider extends ChangeNotifier {
     try {
       final response = await _apiClient.post(
         ApiConstants.expenses,
-        data: optimistic.toJson(),
+        data: optimistic.toApiPayload(),
       );
 
       if (response.data != null && response.data is Map<String, dynamic>) {
@@ -366,12 +366,21 @@ class ExpenseProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _apiClient.put(
-        '${ApiConstants.expenses}/$id',
-        data: updated.toJson(),
-      );
+      final isLocalTemp = id.startsWith('exp_');
+      final response = isLocalTemp
+          ? await _apiClient.post(
+              ApiConstants.expenses,
+              data: updated.toApiPayload(),
+            )
+          : await _apiClient.put(
+              '${ApiConstants.expenses}/$id',
+              data: updated.toApiPayload(),
+            );
 
-      final synced = updated.copyWith(syncStatus: 'synced');
+      final synced = (response.data is Map<String, dynamic>)
+          ? ExpenseModel.fromJson(response.data as Map<String, dynamic>)
+              .copyWith(syncStatus: 'synced')
+          : updated.copyWith(syncStatus: 'synced');
       final currentIdx = _expenses.indexWhere((e) => e.id == id);
       if (currentIdx != -1) {
         _expenses[currentIdx] = synced;
@@ -406,13 +415,18 @@ class ExpenseProvider extends ChangeNotifier {
     _expenses.removeAt(idx);
     notifyListeners();
 
+    // Unsynced local-only items (temp exp_... IDs) do not exist on the server yet.
+    if (id.startsWith('exp_') || deletedItem.syncStatus != 'synced') {
+      return const Success(null);
+    }
+
     try {
       await _apiClient.delete('${ApiConstants.expenses}/$id');
       return const Success(null);
     } catch (e) {
       final failure = AppFailure.fromException(e);
       // Roll back
-      _expenses.insert(idx, deletedItem);
+      _expenses.insert(idx.clamp(0, _expenses.length), deletedItem);
       _errorMessage = (failure.statusCode == 403 || failure.statusCode == 409)
           ? failure.message
           : 'Could not delete expense: ${failure.message}';
@@ -431,13 +445,17 @@ class ExpenseProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _apiClient.post(
+      final response = await _apiClient.post(
         ApiConstants.expenses,
-        data: item.toJson(),
+        data: item.toApiPayload(),
       );
       final currentIdx = _expenses.indexWhere((e) => e.id == id);
       if (currentIdx != -1) {
-        _expenses[currentIdx] = item.copyWith(syncStatus: 'synced');
+        final synced = (response.data is Map<String, dynamic>)
+            ? ExpenseModel.fromJson(response.data as Map<String, dynamic>)
+                .copyWith(syncStatus: 'synced')
+            : item.copyWith(syncStatus: 'synced');
+        _expenses[currentIdx] = synced;
         notifyListeners();
       }
     } catch (e) {

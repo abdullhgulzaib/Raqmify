@@ -4,7 +4,7 @@ description: "Personal finance and roommate-expense app (Expense Tracker Pro & S
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 1.2.0+4
+version: 1.2.1+5
 
 environment:
   sdk: ^3.13.4

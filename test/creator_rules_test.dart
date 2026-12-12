@@ -176,8 +176,8 @@ void main() {
       expect(btn.onPressed, isNull);
     });
 
-    testWidgets('locked personal expense has Group expense chip, no Dismissible, and no delete action in detail sheet', (tester) async {
-      final lockedExpense = ExpenseModel(
+    testWidgets('group-share personal expense shows Group expense chip and supports swipe + detail delete', (tester) async {
+      final shareExpense = ExpenseModel(
         id: 'p1',
         title: 'Dinner (My Share)',
         amount: 500,
@@ -191,7 +191,7 @@ void main() {
         MultiProvider(
           providers: [
             ChangeNotifierProvider<AuthProvider>(create: (_) => _FakeAuthProvider()),
-            ChangeNotifierProvider<ExpenseProvider>(create: (_) => _FakeExpenseProvider([lockedExpense])),
+            ChangeNotifierProvider<ExpenseProvider>(create: (_) => _FakeExpenseProvider([shareExpense])),
           ],
           child: MaterialApp(
             theme: AppTheme.lightTheme,
@@ -202,19 +202,33 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Group expense'), findsOneWidget);
-      expect(find.byType(Dismissible), findsNothing);
+      expect(find.byType(Dismissible), findsOneWidget);
 
-      // Open detail sheet
+      // Open detail sheet: delete & edit actions are available
       await tester.tap(find.text('Dinner (My Share)'));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Managed in SplitVault. Delete the shared expense there.'),
-        findsOneWidget,
+      expect(find.byTooltip('Delete Expense'), findsOneWidget);
+      expect(find.byTooltip('Edit Expense'), findsOneWidget);
+      expect(find.text('Edit Expense'), findsOneWidget);
+    });
+
+    test('ExpenseModel.toApiPayload omits local temp id and syncStatus', () {
+      final temp = ExpenseModel(
+        id: 'exp_1797113195596',
+        title: 'test',
+        amount: 200,
+        category: 'Food',
+        date: DateTime(2026, 12, 13),
+        paymentMethod: 'Cash',
+        syncStatus: 'pending',
       );
-      expect(find.byTooltip('Delete Expense'), findsNothing);
-      expect(find.byTooltip('Edit Expense'), findsNothing);
-      expect(find.text('Edit Expense'), findsNothing);
+      final payload = temp.toApiPayload();
+      expect(payload.containsKey('id'), isFalse);
+      expect(payload.containsKey('_id'), isFalse);
+      expect(payload.containsKey('syncStatus'), isFalse);
+      expect(payload['title'], 'test');
+      expect(payload['amount'], 200.0);
     });
   });
 }
