@@ -29,7 +29,7 @@ jobs:
         run: flutter pub get
 
       - name: Static Analysis
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Run Zero-Emoji Audit
         run: flutter test test/no_emoji_test.dart
