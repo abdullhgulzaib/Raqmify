@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:715583917808:android:d651c07b14811254037c35",
+        "android_client_info": {
+          "package_name": "app.raqmify.finance"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBRXuBv8ceq1fzqlrJroVnSQccaMlDoFgc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:715583917808:android:65a68b98683e8766037c35",
         "android_client_info": {
           "package_name": "com.raqmify.raqmify"

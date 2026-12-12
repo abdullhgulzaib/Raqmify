@@ -1,4 +1,4 @@
-package com.raqmify.raqmify
+package app.raqmify.finance
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 
