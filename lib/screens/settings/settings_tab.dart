@@ -6,9 +6,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_icons.dart';
+import '../../core/services/app_update_service.dart';
 import '../../core/services/push_notification_service.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/utils/pdf_generator.dart';
+import '../../core/widgets/app_update_sheet.dart';
 import '../../core/widgets/raqmify_action.dart';
 import '../../core/widgets/raqmify_motion.dart';
 import '../../providers/auth_provider.dart';
@@ -505,6 +507,18 @@ class SettingsTab extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 16),
+
+            // Check for App Updates
+            Material(
+              color: palette.card,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(color: palette.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: _CheckUpdatesTile(iconTile: iconTile),
+            ),
             const SizedBox(height: 24),
 
             // Logout Button
@@ -594,6 +608,73 @@ class _PushNotificationsTileState extends State<_PushNotificationsTile> {
         setState(() => _enabled = val);
         await PushNotificationService().setPushEnabled(val);
       },
+    );
+  }
+}
+
+class _CheckUpdatesTile extends StatefulWidget {
+  final Widget Function(IconData icon) iconTile;
+
+  const _CheckUpdatesTile({required this.iconTile});
+
+  @override
+  State<_CheckUpdatesTile> createState() => _CheckUpdatesTileState();
+}
+
+class _CheckUpdatesTileState extends State<_CheckUpdatesTile> {
+  bool _checking = false;
+
+  Future<void> _handleCheck() async {
+    if (_checking) return;
+    setState(() => _checking = true);
+    try {
+      final info = await AppUpdateService().checkForUpdate(ignoreDismissed: true);
+      if (!mounted) return;
+      if (info != null) {
+        await showAppUpdateSheet(context, info);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('You are on the latest version (v$kCurrentAppVersion).'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return ListTile(
+      leading: widget.iconTile(Icons.system_update_rounded),
+      title: Text(
+        'Check for Updates',
+        style: GoogleFonts.outfit(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: palette.text,
+        ),
+      ),
+      subtitle: Text(
+        _checking ? 'Checking GitHub Releases...' : 'Installed version v$kCurrentAppVersion',
+        style: GoogleFonts.outfit(
+          fontSize: 12,
+          color: palette.secondary,
+        ),
+      ),
+      trailing: _checking
+          ? SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: palette.primary,
+              ),
+            )
+          : Icon(Icons.arrow_forward_ios_rounded, size: 14, color: palette.secondary),
+      onTap: _checking ? null : _handleCheck,
     );
   }
 }

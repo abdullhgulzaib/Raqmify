@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import '../core/services/app_update_service.dart';
 import '../core/services/push_notification_service.dart';
 import '../core/theme/app_palette.dart';
+import '../core/widgets/app_update_sheet.dart';
 import '../core/widgets/glass_nav_bar.dart';
 import '../providers/auth_provider.dart';
 import '../providers/expense_provider.dart';
@@ -80,6 +82,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
             _onTabTapped(3); // Open SplitVault tab for split/payment alerts
             unawaited(Provider.of<NotificationProvider>(context, listen: false).fetchNotifications());
           },
+        );
+
+        // Silent background check for a newer GitHub Release APK (once per session)
+        unawaited(
+          AppUpdateService().checkForUpdate().then((updateInfo) {
+            if (updateInfo != null && mounted) {
+              showAppUpdateSheet(context, updateInfo);
+            }
+          }),
         );
       }
     });
