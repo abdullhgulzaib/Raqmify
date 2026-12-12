@@ -36,14 +36,13 @@ class SplitGroupsTabView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final splitProvider = Provider.of<SplitProvider>(context);
 
     return RaqmifyRefreshIndicator(
       onRefresh: () => splitProvider.fetchGroupsAndData(),
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(20, 16, 20, kContentBottomInset + MediaQuery.of(context).padding.bottom),
+        padding: EdgeInsets.fromLTRB(20, 16, 20, kContentBottomInset + 24 + MediaQuery.of(context).padding.bottom),
         child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -68,13 +67,10 @@ class SplitGroupsTabView extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: ElevatedButton.icon(
+                child: FilledButton.icon(
                   onPressed: onCreateGroup,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: palette.primary,
-                    foregroundColor: palette.onPrimary,
+                  style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   icon: const Icon(Icons.group_add_rounded, size: 18),
@@ -102,6 +98,7 @@ class SplitGroupsTabView extends StatelessWidget {
           // Group List or Empty State or Skeleton
           if (splitProvider.isLoading && groups.isEmpty)
             ListView.separated(
+              padding: EdgeInsets.zero,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: 3,
@@ -118,6 +115,7 @@ class SplitGroupsTabView extends StatelessWidget {
             )
           else
             ListView.separated(
+              padding: EdgeInsets.zero,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: groups.length,
@@ -140,7 +138,7 @@ class SplitGroupsTabView extends StatelessWidget {
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                          color: palette.scrim.withValues(alpha: 0.14),
                           blurRadius: 8,
                           offset: const Offset(0, 3),
                         ),
@@ -157,7 +155,7 @@ class SplitGroupsTabView extends StatelessWidget {
                                 Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: palette.primary.withValues(alpha: 0.12),
+                                    color: palette.tealSoft,
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Icon(

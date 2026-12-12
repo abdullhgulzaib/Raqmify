@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/money_input_formatter.dart';
 
 class ParticipantSplitItem {
@@ -51,50 +51,41 @@ class ParticipantShareTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark
-        ? (participant.selected ? const Color(0xFF253330) : const Color(0xFF1E2826))
-        : (participant.selected ? Colors.white : AppColors.surfaceSubtle.withValues(alpha: 0.5));
-    final textColor = isDark ? Colors.white : AppColors.darkInk;
-    final inputBg = isDark ? const Color(0xFF1B2422) : AppColors.surfaceSubtle;
+    final palette = AppPalette.of(context);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: cardBg,
+        color: participant.selected ? palette.card : palette.background,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: participant.selected
-              ? (isDark ? AppColors.darkBorder : AppColors.borderLight)
-              : Colors.transparent,
+              ? palette.primary.withValues(alpha: 0.45)
+              : palette.border,
         ),
       ),
       child: Row(
         children: [
-          // Checkbox with minimum touch target
+          // Checkbox with minimum 48dp touch target
           SizedBox(
-            width: 44,
-            height: 44,
+            width: 48,
+            height: 48,
             child: Checkbox(
               value: participant.selected,
-              activeColor: AppColors.deepEmerald,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
               onChanged: (_) => onToggle(),
             ),
           ),
 
-          // Initial Circle Avatar
+          // Initial Circle Avatar (Avatar recipe for all participants)
           CircleAvatar(
             radius: 16,
-            backgroundColor: participant.isCurrentUser
-                ? AppColors.deepEmerald
-                : AppColors.deepEmerald.withValues(alpha: 0.15),
+            backgroundColor: palette.tealSoft,
             child: Text(
               participant.name.isNotEmpty ? participant.name[0].toUpperCase() : '?',
               style: GoogleFonts.outfit(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: participant.isCurrentUser ? Colors.white : AppColors.deepEmerald,
+                color: palette.primary,
               ),
             ),
           ),
@@ -110,18 +101,38 @@ class ParticipantShareTile extends StatelessWidget {
                   style: GoogleFonts.outfit(
                     fontSize: 13,
                     fontWeight: participant.isCurrentUser ? FontWeight.w700 : FontWeight.w600,
-                    color: participant.selected ? textColor : AppColors.textMuted,
+                    color: participant.selected ? palette.text : palette.secondary,
                   ),
                 ),
-                if (participant.isCurrentUser)
+                if (participant.isCurrentUser) ...[
                   Text(
                     'Payer (You paid)',
                     style: GoogleFonts.outfit(
                       fontSize: 12,
-                      color: AppColors.teal,
+                      color: palette.primary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  if (splitType == 'Custom') ...[
+                    const SizedBox(height: 3),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: palette.goldSoft,
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: palette.goldBorder),
+                      ),
+                      child: Text(
+                        'Auto-calculated',
+                        style: GoogleFonts.outfit(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: palette.goldText,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ],
             ),
           ),
@@ -131,19 +142,16 @@ class ParticipantShareTile extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: participant.selected
-                    ? (isDark ? const Color(0xFF1A3831) : AppColors.lightEmerald)
-                    : inputBg,
+                color: participant.selected ? palette.inputFill : palette.background,
                 borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: palette.border),
               ),
               child: Text(
                 participant.selected ? 'Rs ${participant.amount.toStringAsFixed(0)}' : 'Excluded',
                 style: GoogleFonts.outfit(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: participant.selected
-                      ? (isDark ? const Color(0xFF68D391) : AppColors.deepEmerald)
-                      : AppColors.textMuted,
+                  color: participant.selected ? palette.text : palette.secondary,
                 ),
               ),
             )
@@ -161,19 +169,14 @@ class ParticipantShareTile extends StatelessWidget {
                 style: GoogleFonts.outfit(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: isDark ? const Color(0xFF68D391) : AppColors.deepEmerald,
+                  color: palette.text,
                 ),
                 decoration: InputDecoration(
                   prefixText: 'Rs ',
-                  prefixStyle: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                  prefixStyle: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                  filled: true,
-                  fillColor: participant.selected ? inputBg : (isDark ? Colors.black12 : Colors.grey[200]),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide.none,
-                  ),
+                  fillColor: participant.selected ? palette.inputFill : palette.background,
                 ),
                 onChanged: onAmountChanged,
               ),
@@ -189,19 +192,14 @@ class ParticipantShareTile extends StatelessWidget {
                 style: GoogleFonts.outfit(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: isDark ? const Color(0xFF68D391) : AppColors.deepEmerald,
+                  color: palette.text,
                 ),
                 decoration: InputDecoration(
                   suffixText: '%',
-                  suffixStyle: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                  suffixStyle: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                  filled: true,
-                  fillColor: participant.selected ? inputBg : (isDark ? Colors.black12 : Colors.grey[200]),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide.none,
-                  ),
+                  fillColor: participant.selected ? palette.inputFill : palette.background,
                 ),
                 onChanged: onPercentageChanged,
               ),

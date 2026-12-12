@@ -37,22 +37,46 @@ class AnalyticsProvider extends ChangeNotifier {
     'other': Color(0xFF8C9D95),
   };
 
+  static const Map<String, Color> _darkCategoryColorMap = {
+    'food': Color(0xFF5EE6BE),
+    'housing': Color(0xFF35B596),
+    'rent': Color(0xFF35B596),
+    'transport': Color(0xFF16C79A),
+    'transportation': Color(0xFF16C79A),
+    'travel': Color(0xFF16C79A),
+    'groceries': Color(0xFFA5E4CF),
+    'grocery': Color(0xFFA5E4CF),
+    'bill': Color(0xFFD4AF6B),
+    'bills': Color(0xFFD4AF6B),
+    'utilities': Color(0xFFD4AF6B),
+    'education': Color(0xFFE8C98F),
+    'health': Color(0xFF7FD1B5),
+    'medical': Color(0xFF7FD1B5),
+    'shopping': Color(0xFFCFEBE1),
+    'entertainment': Color(0xFF5AB7A6),
+    'other': Color(0xFFA6B5AE),
+  };
+
   /// Returns the deterministic category color adhering to the 10-color Raqmify palette
-  static Color getCategoryColor(String category) {
+  static Color getCategoryColor(String category, {bool dark = false}) {
+    final map = dark ? _darkCategoryColorMap : _categoryColorMap;
     final key = category.trim().toLowerCase();
-    if (_categoryColorMap.containsKey(key)) {
-      return _categoryColorMap[key]!;
+    if (map.containsKey(key)) {
+      return map[key]!;
     }
     // Substring match for compound category names (e.g. "Food & Dining", "Bills/Utilities")
-    for (final entry in _categoryColorMap.entries) {
+    for (final entry in map.entries) {
       if (key.contains(entry.key)) {
         return entry.value;
       }
     }
-    return const Color(0xFF8C9D95); // Default to Other: #8C9D95
+    return dark ? const Color(0xFFA6B5AE) : const Color(0xFF8C9D95);
   }
 
-  List<CategoryAnalytics> getCategoryBreakdown(List<ExpenseModel> expenses) {
+  List<CategoryAnalytics> getCategoryBreakdown(
+    List<ExpenseModel> expenses, {
+    bool dark = false,
+  }) {
     if (expenses.isEmpty) return [];
 
     final total = expenses.fold(0.0, (sum, e) => sum + e.amount);
@@ -70,7 +94,7 @@ class AnalyticsProvider extends ChangeNotifier {
     for (int i = 0; i < sortedEntries.length; i++) {
       final entry = sortedEntries[i];
       final pct = (entry.value / total) * 100;
-      final color = getCategoryColor(entry.key);
+      final color = getCategoryColor(entry.key, dark: dark);
 
       list.add(CategoryAnalytics(
         category: entry.key,

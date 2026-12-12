@@ -1,9 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../../core/constants/app_colors.dart';
 import '../../core/network/result.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/widgets/raqmify_action.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
@@ -45,30 +46,42 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final confirmPassword = _confirmPasswordController.text;
 
     if (name.isEmpty || email.isEmpty) {
+      final palette = AppPalette.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please fill in your name and email address.'),
-          backgroundColor: AppColors.errorRed,
+        SnackBar(
+          content: Text(
+            'Please fill in your name and email address.',
+            style: TextStyle(color: palette.onPrimary),
+          ),
+          backgroundColor: palette.error,
         ),
       );
       return;
     }
 
     if (password.length < 6) {
+      final palette = AppPalette.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Password must be at least 6 characters long.'),
-          backgroundColor: AppColors.errorRed,
+        SnackBar(
+          content: Text(
+            'Password must be at least 6 characters long.',
+            style: TextStyle(color: palette.onPrimary),
+          ),
+          backgroundColor: palette.error,
         ),
       );
       return;
     }
 
     if (password != confirmPassword) {
+      final palette = AppPalette.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Passwords do not match. Please check and try again.'),
-          backgroundColor: AppColors.errorRed,
+        SnackBar(
+          content: Text(
+            'Passwords do not match. Please check and try again.',
+            style: TextStyle(color: palette.onPrimary),
+          ),
+          backgroundColor: palette.error,
         ),
       );
       return;
@@ -98,8 +111,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
       notifProvider.clearData();
       await notifProvider.setActiveUser(auth.currentUser?.id);
 
-      await expenseProvider.fetchExpenses();
-      await splitProvider.fetchGroupsAndData();
+      final uid = auth.currentUser?.id;
+      if (uid != null && uid.isNotEmpty) {
+        await Future.wait([
+          expenseProvider.loadFromCache(uid),
+          splitProvider.loadFromCache(uid),
+        ]);
+      }
+
+      unawaited(expenseProvider.fetchExpenses(userId: uid));
+      unawaited(splitProvider.fetchGroupsAndData(currentUserId: uid));
 
       if (!mounted) return;
       // Force user to setup 4-digit PIN right after registration (S3)
@@ -109,10 +130,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
         (route) => false,
       );
     } else {
+      final palette = AppPalette.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result?.failureOrNull?.message ?? 'Registration failed'),
-          backgroundColor: AppColors.errorRed,
+          content: Text(
+            result?.failureOrNull?.message ?? 'Registration failed',
+            style: TextStyle(color: palette.onPrimary),
+          ),
+          backgroundColor: palette.error,
         ),
       );
     }
@@ -122,6 +147,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     final auth = Provider.of<AuthProvider>(context);
     final canPop = Navigator.canPop(context);
+    final palette = AppPalette.of(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -130,7 +156,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.offWhite,
+        backgroundColor: palette.background,
         body: LayoutBuilder(
           builder: (context, constraints) {
             final headerHeight = (constraints.maxHeight * 0.27).clamp(185.0, 224.0);
@@ -163,6 +189,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       onPressed: () => Navigator.maybePop(context),
                                       icon: const Icon(
                                         Icons.arrow_back_ios_new_rounded,
+                                        // brand-surface
                                         color: Colors.white,
                                         size: 20,
                                       ),
@@ -182,6 +209,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                           style: GoogleFonts.plusJakartaSans(
                                             fontSize: 23,
                                             fontWeight: FontWeight.w800,
+                                            // brand-surface
                                             color: Colors.white,
                                             letterSpacing: -0.5,
                                           ),
@@ -191,6 +219,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                           'Your money, your control.',
                                           style: GoogleFonts.inter(
                                             fontSize: 13,
+                                            // brand-surface
                                             color: Colors.white.withValues(alpha: 0.78),
                                           ),
                                         ),
@@ -215,19 +244,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             style: GoogleFonts.outfit(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.darkInk,
+                              color: palette.secondary,
                             ),
                           ),
                           const SizedBox(height: 8),
                           TextField(
                             controller: _nameController,
                             textCapitalization: TextCapitalization.words,
+                            style: TextStyle(color: palette.text),
                             decoration: const InputDecoration(
                               hintText: 'e.g. Abdullah Khan',
-                              prefixIcon: Icon(
-                                Icons.person_outline,
-                                color: AppColors.textMuted,
-                              ),
+                              prefixIcon: Icon(Icons.person_outline),
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -237,19 +264,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             style: GoogleFonts.outfit(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.darkInk,
+                              color: palette.secondary,
                             ),
                           ),
                           const SizedBox(height: 8),
                           TextField(
                             controller: _emailController,
                             keyboardType: TextInputType.emailAddress,
+                            style: TextStyle(color: palette.text),
                             decoration: const InputDecoration(
                               hintText: 'e.g. abdullah@example.com',
-                              prefixIcon: Icon(
-                                Icons.email_outlined,
-                                color: AppColors.textMuted,
-                              ),
+                              prefixIcon: Icon(Icons.email_outlined),
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -259,26 +284,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             style: GoogleFonts.outfit(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.darkInk,
+                              color: palette.secondary,
                             ),
                           ),
                           const SizedBox(height: 8),
                           TextField(
                             controller: _passwordController,
                             obscureText: _obscurePassword,
+                            style: TextStyle(color: palette.text),
                             decoration: InputDecoration(
                               hintText: 'Create a password',
-                              prefixIcon: const Icon(
-                                Icons.lock_outline,
-                                color: AppColors.textMuted,
-                              ),
+                              prefixIcon: const Icon(Icons.lock_outline),
                               suffixIcon: IconButton(
                                 tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                                 icon: Icon(
                                   _obscurePassword
                                       ? Icons.visibility_off_outlined
                                       : Icons.visibility_outlined,
-                                  color: AppColors.textMuted,
                                 ),
                                 onPressed: () => setState(
                                   () => _obscurePassword = !_obscurePassword,
@@ -293,26 +315,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             style: GoogleFonts.outfit(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.darkInk,
+                              color: palette.secondary,
                             ),
                           ),
                           const SizedBox(height: 8),
                           TextField(
                             controller: _confirmPasswordController,
                             obscureText: _obscureConfirmPassword,
+                            style: TextStyle(color: palette.text),
                             decoration: InputDecoration(
                               hintText: 'Re-enter your password',
-                              prefixIcon: const Icon(
-                                Icons.lock_reset_outlined,
-                                color: AppColors.textMuted,
-                              ),
+                              prefixIcon: const Icon(Icons.lock_reset_outlined),
                               suffixIcon: IconButton(
                                 tooltip: _obscureConfirmPassword ? 'Show password' : 'Hide password',
                                 icon: Icon(
                                   _obscureConfirmPassword
                                       ? Icons.visibility_off_outlined
                                       : Icons.visibility_outlined,
-                                  color: AppColors.textMuted,
                                 ),
                                 onPressed: () => setState(
                                   () => _obscureConfirmPassword =
@@ -328,16 +347,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             child: ElevatedButton(
                               onPressed: auth.isLoading ? null : _handleRegister,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF06342A),
-                                foregroundColor: Colors.white,
+                                backgroundColor: palette.primary,
+                                foregroundColor: palette.onPrimary,
                                 shape: const StadiumBorder(),
                               ),
                               child: auth.isLoading
-                                  ? const SizedBox(
+                                  ? SizedBox(
                                       height: 22,
                                       width: 22,
                                       child: CircularProgressIndicator(
-                                        color: Colors.white,
+                                        color: palette.onPrimary,
                                         strokeWidth: 2,
                                       ),
                                     )
@@ -357,7 +376,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             children: [
                               Text(
                                 'Already have an account? ',
-                                style: GoogleFonts.outfit(color: AppColors.textMuted),
+                                style: GoogleFonts.outfit(color: palette.secondary),
                               ),
                               GestureDetector(
                                 onTap: () {
@@ -371,9 +390,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 child: Text(
                                   'Log in',
                                   style: GoogleFonts.outfit(
-                                    color: AppColors.deepEmerald,
+                                    color: palette.primary,
                                     fontWeight: FontWeight.w700,
                                     decoration: TextDecoration.underline,
+                                    decorationColor: palette.primary,
                                   ),
                                 ),
                               ),

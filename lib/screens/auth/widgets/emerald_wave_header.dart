@@ -1,6 +1,15 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 
+const Color _logoGlowTeal = AppColors.teal; // brand-surface
+const Color _logoShadowInk = Colors.black; // brand-surface
+const Color _waveGradTop = Color(0xFF04261F); // brand-surface
+const Color _waveGradMid = Color(0xFF093E33); // brand-surface
+const Color _waveGradBot = Color(0xFF073229); // brand-surface
+const Color _waveRibbonColor = Color(0xFF021C16); // brand-surface
+const Color _waveGlowTeal = AppColors.teal; // brand-surface
+const Color _waveGoldAccent = AppColors.mutedGold; // brand-surface
+
 /// Displays the official Raqmify brand mark PNG without color tint distortion.
 class RaqmifyBrandLogo extends StatelessWidget {
   final double size;
@@ -21,7 +30,7 @@ class RaqmifyBrandLogo extends StatelessWidget {
         borderRadius: BorderRadius.circular(size * 0.24),
         boxShadow: [
           BoxShadow(
-            color: (showGlow ? AppColors.teal : Colors.black)
+            color: (showGlow ? _logoGlowTeal : _logoShadowInk)
                 .withValues(alpha: showGlow ? 0.26 : 0.22),
             blurRadius: showGlow ? 28 : 16,
             offset: const Offset(0, 8),
@@ -98,9 +107,9 @@ class _EmeraldWavePainter extends CustomPainter {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          Color(0xFF04261F),
-          Color(0xFF093E33),
-          Color(0xFF073229),
+          _waveGradTop,
+          _waveGradMid,
+          _waveGradBot,
         ],
         stops: [0.0, 0.55, 1.0],
       ).createShader(Rect.fromLTWH(0, 0, w, leftY + 40));
@@ -125,7 +134,7 @@ class _EmeraldWavePainter extends CustomPainter {
       ..close();
 
     final ribbonPaint = Paint()
-      ..color = const Color(0xFF021C16).withValues(alpha: 0.48);
+      ..color = _waveRibbonColor.withValues(alpha: 0.48);
     canvas.drawPath(innerWave, ribbonPaint);
 
     final softGlowPaint = Paint()
@@ -133,7 +142,7 @@ class _EmeraldWavePainter extends CustomPainter {
         center: const Alignment(-0.25, 0.05),
         radius: 0.85,
         colors: [
-          AppColors.teal.withValues(alpha: 0.14),
+          _waveGlowTeal.withValues(alpha: 0.14),
           Colors.transparent,
         ],
       ).createShader(Rect.fromLTWH(0, 0, w, leftY));
@@ -159,9 +168,9 @@ class _EmeraldWavePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..shader = LinearGradient(
         colors: [
-          AppColors.mutedGold.withValues(alpha: 0.0),
-          AppColors.mutedGold.withValues(alpha: 0.85),
-          AppColors.mutedGold,
+          _waveGoldAccent.withValues(alpha: 0.0),
+          _waveGoldAccent.withValues(alpha: 0.85),
+          _waveGoldAccent,
         ],
         stops: const [0.0, 0.45, 1.0],
       ).createShader(Rect.fromLTWH(w * 0.3, rightY, w * 0.7, h * 0.22));

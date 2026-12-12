@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../theme/app_palette.dart';
 import 'raqmify_motion.dart';
 
 class RaqmifyRefreshIndicator extends StatefulWidget {
@@ -82,7 +83,7 @@ class _RaqmifyRefreshIndicatorState extends State<RaqmifyRefreshIndicator> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final palette = AppPalette.of(context);
     final progress = (_dragOffset / _kDragTarget).clamp(0.0, 1.0);
     final isShowing = _isRefreshing || _dragOffset > 10;
 
@@ -102,11 +103,11 @@ class _RaqmifyRefreshIndicatorState extends State<RaqmifyRefreshIndicator> {
                   child: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: dark ? const Color(0xFF1E2826) : Colors.white,
+                      color: palette.elevated,
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: dark ? 0.35 : 0.1),
+                          color: palette.scrim.withValues(alpha: 0.25),
                           blurRadius: 8,
                           offset: const Offset(0, 3),
                         ),

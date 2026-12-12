@@ -192,6 +192,7 @@ class AppTheme {
         backgroundColor: palette.card,
         selectedColor: palette.primary,
         secondarySelectedColor: palette.primary,
+        checkmarkColor: palette.onPrimary,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         labelStyle: TextStyle(
           fontFamily: fontOutfit,
@@ -208,6 +209,134 @@ class AppTheme {
         side: BorderSide(color: palette.border),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return palette.primary;
+          }
+          return Colors.transparent;
+        }),
+        checkColor: WidgetStatePropertyAll(palette.onPrimary),
+        side: BorderSide(color: palette.borderStrong, width: 1.5),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(5),
+        ),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return palette.primary;
+          }
+          return palette.borderStrong;
+        }),
+      ),
+      dropdownMenuTheme: DropdownMenuThemeData(
+        textStyle: TextStyle(
+          fontFamily: fontOutfit,
+          color: palette.text,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+        menuStyle: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(palette.elevated),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: palette.border),
+            ),
+          ),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: palette.elevated,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: palette.border),
+        ),
+        textStyle: TextStyle(
+          fontFamily: fontOutfit,
+          color: palette.text,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: palette.primary,
+        textColor: palette.text,
+        subtitleTextStyle: TextStyle(
+          fontFamily: fontOutfit,
+          color: palette.secondary,
+          fontSize: 12,
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: palette.text,
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: palette.primary,
+        foregroundColor: palette.onPrimary,
+        elevation: 2,
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: palette.primary,
+        linearTrackColor: palette.border,
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: palette.elevated,
+        surfaceTintColor: Colors.transparent,
+        headerBackgroundColor: palette.primary,
+        headerForegroundColor: palette.onPrimary,
+        dayForegroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return palette.onPrimary;
+          }
+          if (states.contains(WidgetState.disabled)) {
+            return palette.secondary.withValues(alpha: 0.5);
+          }
+          return palette.text;
+        }),
+        todayBorder: BorderSide(color: palette.primary),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: palette.border),
+        ),
+      ),
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: palette.elevated,
+        dialBackgroundColor: palette.card,
+        dialHandColor: palette.primary,
+        dialTextColor: palette.text,
+        hourMinuteColor: palette.card,
+        hourMinuteTextColor: palette.text,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: palette.border),
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return palette.primary;
+            }
+            return palette.card;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return palette.onPrimary;
+            }
+            return palette.text;
+          }),
+          side: WidgetStatePropertyAll(BorderSide(color: palette.borderStrong)),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
@@ -293,13 +422,33 @@ class AppTheme {
         color: palette.text,
         size: 24,
       ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: palette.primary,
+        selectionColor: palette.primary.withValues(alpha: 0.25),
+        selectionHandleColor: palette.primary,
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: palette.inputFill,
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-        hintStyle: TextStyle(
+        prefixIconColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.focused) ? palette.primary : palette.secondary,
+        ),
+        suffixIconColor: palette.secondary,
+        labelStyle: TextStyle(
           fontFamily: fontOutfit,
           color: palette.secondary,
+          fontSize: 14,
+        ),
+        floatingLabelStyle: TextStyle(
+          fontFamily: fontOutfit,
+          color: palette.secondary,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
+        hintStyle: TextStyle(
+          fontFamily: fontOutfit,
+          color: palette.hint,
           fontSize: 15,
         ),
         border: OutlineInputBorder(
@@ -312,7 +461,10 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: palette.primary, width: 2),
+          borderSide: BorderSide(
+            color: palette.primary,
+            width: 2,
+          ),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),

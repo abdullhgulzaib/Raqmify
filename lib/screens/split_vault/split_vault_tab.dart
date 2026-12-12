@@ -4,12 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_icons.dart';
 import '../../core/network/result.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/widgets/raqmify_action.dart';
 import '../../core/widgets/raqmify_motion.dart';
+import '../../core/widgets/skeleton.dart';
 import '../../models/group_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/split_provider.dart';
@@ -28,6 +28,7 @@ class SplitVaultTab extends StatefulWidget {
 
 class _SplitVaultTabState extends State<SplitVaultTab> with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  bool _cacheBannerDismissed = false;
 
   @override
   void initState() {
@@ -50,17 +51,12 @@ class _SplitVaultTabState extends State<SplitVaultTab> with SingleTickerProvider
     showDialog(
       context: context,
       builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        final dialogBg = isDark ? const Color(0xFF1B2422) : Colors.white;
-        final textColor = isDark ? Colors.white : AppColors.darkInk;
-        final inputBg = isDark ? const Color(0xFF24322F) : AppColors.surfaceSubtle;
+        final palette = AppPalette.of(ctx);
 
         return AlertDialog(
-          backgroundColor: dialogBg,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text(
             'Join Living Group',
-            style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: textColor),
+            style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: palette.text),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -68,23 +64,17 @@ class _SplitVaultTabState extends State<SplitVaultTab> with SingleTickerProvider
             children: [
               Text(
                 'Enter the 8-character group invite code shared by your flatmate or roommates.',
-                style: GoogleFonts.outfit(fontSize: 13, color: AppColors.textMuted),
+                style: GoogleFonts.outfit(fontSize: 13, color: palette.secondary),
               ),
               const SizedBox(height: 16),
               TextField(
                 controller: codeController,
                 textCapitalization: TextCapitalization.characters,
-                style: TextStyle(color: textColor, letterSpacing: 1.5, fontWeight: FontWeight.w700),
+                style: TextStyle(color: palette.text, letterSpacing: 1.5, fontWeight: FontWeight.w700),
                 decoration: InputDecoration(
                   hintText: 'e.g. 2345ABCD',
-                  hintStyle: const TextStyle(letterSpacing: 0, fontWeight: FontWeight.normal),
-                  prefixIcon: const Icon(Icons.vpn_key_rounded, color: AppColors.deepEmerald),
-                  filled: true,
-                  fillColor: inputBg,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
+                  hintStyle: TextStyle(letterSpacing: 0, fontWeight: FontWeight.normal, color: palette.hint),
+                  prefixIcon: const Icon(Icons.vpn_key_rounded),
                 ),
               ),
             ],
@@ -94,10 +84,9 @@ class _SplitVaultTabState extends State<SplitVaultTab> with SingleTickerProvider
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Cancel'),
             ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.deepEmerald,
-                foregroundColor: Colors.white,
+            FilledButton(
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
               onPressed: () async {
@@ -143,7 +132,7 @@ class _SplitVaultTabState extends State<SplitVaultTab> with SingleTickerProvider
                         content: Text(
                           success ? 'Joined group with code $code!' : 'Group code not found or invalid format.',
                           style: TextStyle(
-                            color: success ? palette.text : Colors.white,
+                            color: success ? palette.text : palette.onPrimary,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -175,17 +164,12 @@ class _SplitVaultTabState extends State<SplitVaultTab> with SingleTickerProvider
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
-          final isDark = Theme.of(ctx).brightness == Brightness.dark;
-          final dialogBg = isDark ? const Color(0xFF1B2422) : Colors.white;
-          final textColor = isDark ? Colors.white : AppColors.darkInk;
-          final inputBg = isDark ? const Color(0xFF24322F) : AppColors.surfaceSubtle;
+          final palette = AppPalette.of(ctx);
 
           return AlertDialog(
-            backgroundColor: dialogBg,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Text(
               'Create Split Group',
-              style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: textColor),
+              style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: palette.text),
             ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -193,52 +177,36 @@ class _SplitVaultTabState extends State<SplitVaultTab> with SingleTickerProvider
               children: [
                 TextField(
                   controller: nameController,
-                  style: TextStyle(color: textColor),
+                  style: TextStyle(color: palette.text),
                   decoration: InputDecoration(
                     hintText: 'Group Name (e.g. Hostel Room 304)',
-                    hintStyle: GoogleFonts.outfit(color: AppColors.textMuted, fontSize: 13),
-                    prefixIcon: const Icon(AppIcons.groups, color: AppColors.deepEmerald),
-                    filled: true,
-                    fillColor: inputBg,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
+                    hintStyle: GoogleFonts.outfit(color: palette.hint, fontSize: 13),
+                    prefixIcon: const Icon(AppIcons.groups),
                   ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: descController,
-                  style: TextStyle(color: textColor),
+                  style: TextStyle(color: palette.text),
                   decoration: InputDecoration(
                     hintText: 'Description (e.g. Shared grocery & rent)',
-                    hintStyle: GoogleFonts.outfit(color: AppColors.textMuted, fontSize: 13),
-                    prefixIcon: const Icon(Icons.notes_rounded, color: AppColors.deepEmerald),
-                    filled: true,
-                    fillColor: inputBg,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
+                    hintStyle: GoogleFonts.outfit(color: palette.hint, fontSize: 13),
+                    prefixIcon: const Icon(Icons.notes_rounded),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
                   initialValue: category,
-                  dropdownColor: dialogBg,
+                  dropdownColor: palette.elevated,
                   decoration: InputDecoration(
                     labelText: 'Category',
-                    filled: true,
-                    fillColor: inputBg,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
+                    labelStyle: GoogleFonts.outfit(color: palette.secondary),
+                    floatingLabelStyle: GoogleFonts.outfit(color: palette.secondary, fontWeight: FontWeight.w600),
                   ),
                   items: ['Hostel', 'Trip', 'Flat', 'Event'].map((c) {
                     return DropdownMenuItem(
                       value: c,
-                      child: Text(c, style: TextStyle(color: textColor)),
+                      child: Text(c, style: TextStyle(color: palette.text)),
                     );
                   }).toList(),
                   onChanged: (val) {
@@ -252,10 +220,9 @@ class _SplitVaultTabState extends State<SplitVaultTab> with SingleTickerProvider
                 onPressed: () => Navigator.pop(ctx),
                 child: const Text('Cancel'),
               ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.deepEmerald,
-                  foregroundColor: Colors.white,
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 onPressed: () async {
@@ -327,11 +294,12 @@ class _SplitVaultTabState extends State<SplitVaultTab> with SingleTickerProvider
               children: [
                 RaqmifyPrivacyMark(
                   revealed: !isMasked,
-                  size: 24,
+                  size: 28,
                 ),
                 const SizedBox(width: 6),
                 Icon(
                   isMasked ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                  color: isMasked ? palette.gold : palette.primary,
                   size: 20,
                 ),
               ],
@@ -358,9 +326,6 @@ class _SplitVaultTabState extends State<SplitVaultTab> with SingleTickerProvider
         ],
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: AppColors.deepEmerald,
-          labelColor: AppColors.deepEmerald,
-          unselectedLabelColor: AppColors.textMuted,
           labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.w700, fontSize: 13),
           unselectedLabelStyle: GoogleFonts.outfit(fontWeight: FontWeight.w500, fontSize: 13),
           tabs: const [
@@ -370,25 +335,51 @@ class _SplitVaultTabState extends State<SplitVaultTab> with SingleTickerProvider
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
+      body: Column(
         children: [
-          SplitBalancesTabView(
-            splitProvider: splitProvider,
-            currentUserId: currentUserId,
-            isMasked: isMasked,
-          ),
-          SplitGroupsTabView(
-            groups: splitProvider.groups,
-            currentUserId: currentUserId,
-            onJoinGroup: _showJoinGroupDialog,
-            onCreateGroup: _showCreateGroupDialog,
-          ),
-          SplitActivityTabView(
-            splitProvider: splitProvider,
-            currentUserId: currentUserId,
-            isMasked: isMasked,
-            onCreateExpense: () => _showCreateSplitExpenseSheet(),
+          if (splitProvider.isSyncing &&
+              (splitProvider.groups.isNotEmpty || splitProvider.groupExpenses.isNotEmpty))
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+              child: Align(alignment: Alignment.centerLeft, child: SyncStatusRow()),
+            ),
+          if (!_cacheBannerDismissed &&
+              splitProvider.lastSyncFailed &&
+              splitProvider.isFromCache)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              child: OfflineCacheBanner(
+                lastSyncedAt: splitProvider.lastSyncedAt,
+                onRetry: () {
+                  setState(() => _cacheBannerDismissed = false);
+                  unawaited(splitProvider.fetchGroupsAndData(currentUserId: currentUserId));
+                },
+                onDismiss: () => setState(() => _cacheBannerDismissed = true),
+              ),
+            ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                SplitBalancesTabView(
+                  splitProvider: splitProvider,
+                  currentUserId: currentUserId,
+                  isMasked: isMasked,
+                ),
+                SplitGroupsTabView(
+                  groups: splitProvider.groups,
+                  currentUserId: currentUserId,
+                  onJoinGroup: _showJoinGroupDialog,
+                  onCreateGroup: _showCreateGroupDialog,
+                ),
+                SplitActivityTabView(
+                  splitProvider: splitProvider,
+                  currentUserId: currentUserId,
+                  isMasked: isMasked,
+                  onCreateExpense: () => _showCreateSplitExpenseSheet(),
+                ),
+              ],
+            ),
           ),
         ],
       ),

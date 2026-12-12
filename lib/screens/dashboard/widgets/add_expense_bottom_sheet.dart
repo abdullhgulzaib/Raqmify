@@ -210,7 +210,7 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
         bottom: bottomInset + 24,
       ),
       decoration: BoxDecoration(
-        color: palette.card,
+        color: palette.elevated,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SingleChildScrollView(
@@ -315,9 +315,9 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
               const SizedBox(height: 6),
               TextFormField(
                 controller: _titleController,
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   hintText: 'e.g. Dinner, Rent, Metro bus',
-                  prefixIcon: Icon(Icons.edit_note_rounded, color: palette.primary),
+                  prefixIcon: Icon(Icons.edit_note_rounded),
                 ),
                 validator: (val) {
                   if (val == null || val.trim().isEmpty) return 'Please enter title';
@@ -338,11 +338,11 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
               const SizedBox(height: 8),
               ShaderMask(
                 shaderCallback: (Rect bounds) {
-                  return const LinearGradient(
+                  return LinearGradient(
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
-                    colors: [Colors.black, Colors.black, Colors.transparent],
-                    stops: [0.0, 0.90, 1.0],
+                    colors: [palette.text, palette.text, Colors.transparent],
+                    stops: const [0.0, 0.90, 1.0],
                   ).createShader(bounds);
                 },
                 blendMode: BlendMode.dstIn,
@@ -406,8 +406,34 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<String>(
                               value: _selectedPaymentMethod,
-                              dropdownColor: palette.card,
+                              dropdownColor: palette.elevated,
                               isExpanded: true,
+                              icon: Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                color: palette.secondary,
+                              ),
+                              style: GoogleFonts.outfit(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: palette.text,
+                              ),
+                              selectedItemBuilder: (context) {
+                                return _paymentMethods.map((pm) {
+                                  return Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      pm,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.outfit(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                        color: palette.text,
+                                      ),
+                                    ),
+                                  );
+                                }).toList();
+                              },
                               items: _paymentMethods.map((pm) {
                                 return DropdownMenuItem(
                                   value: pm,
@@ -454,12 +480,16 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
                               children: [
                                 Icon(Icons.calendar_today, size: 16, color: palette.primary),
                                 const SizedBox(width: 8),
-                                Text(
-                                  DateFormat('dd MMM yyyy').format(_selectedDate),
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                    color: palette.text,
+                                Expanded(
+                                  child: Text(
+                                    DateFormat('dd MMM yyyy').format(_selectedDate),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      color: palette.text,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -495,10 +525,9 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
               // Save / Update Button
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
+                child: FilledButton(
                   onPressed: _isSaving ? null : _saveExpense,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: palette.primary,
+                  style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),

@@ -1,10 +1,13 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 import '../core/network/app_failure.dart';
 import '../core/network/result.dart';
+import '../core/services/push_notification_service.dart';
 import '../core/services/secure_storage_service.dart';
+import '../core/storage/local_cache.dart';
 import '../dev/demo_data.dart';
 import '../models/user_model.dart';
 
@@ -87,11 +90,6 @@ class AuthProvider extends ChangeNotifier {
           easypaisa: easypaisa,
           jazzcash: jazzcash,
         );
-      }
-
-      // 4. Validate session online if token exists
-      if (_token != null && _token!.isNotEmpty) {
-        await fetchCurrentUser();
       }
     } catch (e) {
       if (kDebugMode) {
@@ -298,10 +296,18 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Validates an existing session in the background after entering the app (S1).
+  Future<void> validateSessionInBackground() async {
+    if (_token == null || _token!.isEmpty || _isDemoUser) return;
+    await fetchCurrentUser(
+      options: Options(receiveTimeout: const Duration(seconds: 8)),
+    );
+  }
+
   // Fetch Current User: Distinguish network error vs 401 session expiry (S9)
-  Future<void> fetchCurrentUser() async {
+  Future<void> fetchCurrentUser({Options? options}) async {
     try {
-      final response = await _apiClient.get(ApiConstants.me);
+      final response = await _apiClient.get(ApiConstants.me, options: options);
       if (response.data != null) {
         final userData = response.data['user'] ?? response.data;
         _currentUser = UserModel.fromJson(userData);
@@ -321,8 +327,16 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  // Logout (S2, S9)
+  // Logout (S2, S9, S4)
   Future<void> logout({bool expired = false}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final userIdToClear = _currentUser?.id ?? prefs.getString('user_id');
+
+    // Best-effort removal of FCM device token while auth header is still valid
+    if (!expired && !_isDemoUser && _token != null && _token!.isNotEmpty) {
+      await PushNotificationService().unregisterOnLogout();
+    }
+
     _token = null;
     _currentUser = null;
     _isDemoUser = false;
@@ -330,7 +344,9 @@ class AuthProvider extends ChangeNotifier {
     _apiClient.clearAuthToken();
 
     await _secureStorage.clearAuthToken();
-    final prefs = await SharedPreferences.getInstance();
+    if (userIdToClear != null && userIdToClear.isNotEmpty) {
+      await LocalCache.clearUser(userIdToClear);
+    }
     await prefs.remove('user_id');
     await prefs.remove('user_name');
     await prefs.remove('user_email');

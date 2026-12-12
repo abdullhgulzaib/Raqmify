@@ -3,6 +3,34 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_colors.dart';
 
+const Color _slideWhite = Colors.white; // brand-surface
+const Color _slideOffWhite = Color(0xFFF3F7F5); // brand-surface
+const Color _slideShadowBlack = Colors.black; // brand-surface
+const Color _slideShadowEmerald = Color(0xFF04221B); // brand-surface
+const Color _slideMintLight = Color(0xFFDCF0E8); // brand-surface
+const Color _slideMintMid = Color(0xFFCBE4D8); // brand-surface
+const Color _slideMintAlt = Color(0xFFC5E1D4); // brand-surface
+const Color _slideMintBadge = Color(0xFFE5F6F0); // brand-surface
+const Color _slideDeepInk = Color(0xFF0E241E); // brand-surface
+const Color _slideForest = Color(0xFF073A2E); // brand-surface
+const Color _slideDarkTopA = Color(0xFF0A4336); // brand-surface
+const Color _slideDarkBotA = Color(0xFF03211B); // brand-surface
+const Color _slideDarkTopB = Color(0xFF0C4C3D); // brand-surface
+const Color _slideDarkBotB = Color(0xFF04261E); // brand-surface
+const Color _slideTeal = Color(0xFF16C79A); // brand-surface
+const Color _slideGold = AppColors.mutedGold; // brand-surface
+const Color _slideAvatarGold = Color(0xFFD4AF6B); // brand-surface
+const Color _slideAvatarBlue = Color(0xFF60A5FA); // brand-surface
+const Color _slideBarMintTop = Color(0xFF7AF9C9); // brand-surface
+const Color _slideBarGoldTop = Color(0xFFF3C867); // brand-surface
+const Color _slideBarGoldBot = Color(0xFFD49D35); // brand-surface
+const Color _slideBarTealLight = Color(0xFF2FE4AA); // brand-surface
+const Color _slideBarTealMid = Color(0xFF119F7A); // brand-surface
+const Color _slideBarTealSoft = Color(0xFF42E6B2); // brand-surface
+const Color _slideBarTealDark = Color(0xFF15AD83); // brand-surface
+const Color _slideSparkline = Color(0xFF109372); // brand-surface
+const Color _slideSparklineDot = Color(0xFF0B6D55); // brand-surface
+
 class HeroControlDeckSlide extends StatelessWidget {
   final VoidCallback onActionTap;
 
@@ -31,16 +59,16 @@ class HeroControlDeckSlide extends StatelessWidget {
                     gradient: const LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [Color(0xFFDCF0E8), Color(0xFFCBE4D8)],
+                      colors: [_slideMintLight, _slideMintMid],
                     ),
                     borderRadius: BorderRadius.circular(22),
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.72),
+                      color: _slideWhite.withValues(alpha: 0.72),
                       width: 1.5,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.14),
+                        color: _slideShadowBlack.withValues(alpha: 0.14),
                         blurRadius: 20,
                         offset: const Offset(0, 10),
                       ),
@@ -69,11 +97,11 @@ class HeroControlDeckSlide extends StatelessWidget {
                   height: 108,
                   padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: _slideWhite,
                     borderRadius: BorderRadius.circular(22),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.18),
+                        color: _slideShadowBlack.withValues(alpha: 0.18),
                         blurRadius: 22,
                         offset: const Offset(0, 10),
                       ),
@@ -85,7 +113,7 @@ class HeroControlDeckSlide extends StatelessWidget {
                       gradient: const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFF0A4336), Color(0xFF03211B)],
+                        colors: [_slideDarkTopA, _slideDarkBotA],
                       ),
                       borderRadius: BorderRadius.circular(16),
                     ),
@@ -93,10 +121,10 @@ class HeroControlDeckSlide extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        MiniBar(height: 18, colors: [Color(0xFF7AF9C9), Color(0xFF16C79A)]),
-                        MiniBar(height: 46, colors: [Color(0xFFF3C867), Color(0xFFD49D35)]),
-                        MiniBar(height: 30, colors: [Color(0xFF2FE4AA), Color(0xFF119F7A)]),
-                        MiniBar(height: 36, colors: [Color(0xFF42E6B2), Color(0xFF15AD83)]),
+                        MiniBar(height: 18, colors: [_slideBarMintTop, _slideTeal]),
+                        MiniBar(height: 46, colors: [_slideBarGoldTop, _slideBarGoldBot]),
+                        MiniBar(height: 30, colors: [_slideBarTealLight, _slideBarTealMid]),
+                        MiniBar(height: 36, colors: [_slideBarTealSoft, _slideBarTealDark]),
                       ],
                     ),
                   ),
@@ -118,16 +146,16 @@ class HeroControlDeckSlide extends StatelessWidget {
                       gradient: const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFFFFFFFF), Color(0xFFF3F7F5)],
+                        colors: [_slideWhite, _slideOffWhite],
                       ),
                       borderRadius: BorderRadius.circular(22),
                       border: Border.all(
-                        color: Colors.white,
+                        color: _slideWhite,
                         width: 1.5,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF04221B).withValues(alpha: 0.22),
+                          color: _slideShadowEmerald.withValues(alpha: 0.22),
                           blurRadius: 24,
                           offset: const Offset(0, 12),
                         ),
@@ -142,7 +170,7 @@ class HeroControlDeckSlide extends StatelessWidget {
                           style: GoogleFonts.outfit(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF0E241E),
+                            color: _slideDeepInk,
                             height: 1.25,
                             letterSpacing: -0.2,
                           ),
@@ -152,12 +180,12 @@ class HeroControlDeckSlide extends StatelessWidget {
                             width: 78,
                             height: 32,
                             decoration: const ShapeDecoration(
-                              color: Color(0xFF073A2E),
+                              color: _slideForest,
                               shape: StadiumBorder(),
                             ),
                             child: const Icon(
                               Icons.arrow_forward_rounded,
-                              color: Colors.white,
+                              color: _slideWhite,
                               size: 16,
                             ),
                           ),
@@ -203,13 +231,13 @@ class SplitVaultShowcaseSlide extends StatelessWidget {
                     gradient: const LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [Color(0xFF0C4C3D), Color(0xFF04261E)],
+                      colors: [_slideDarkTopB, _slideDarkBotB],
                     ),
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1.5),
+                    border: Border.all(color: _slideWhite.withValues(alpha: 0.35), width: 1.5),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.2),
+                        color: _slideShadowBlack.withValues(alpha: 0.2),
                         blurRadius: 20,
                         offset: const Offset(0, 10),
                       ),
@@ -223,17 +251,17 @@ class SplitVaultShowcaseSlide extends StatelessWidget {
                         style: GoogleFonts.outfit(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.mutedGold,
+                          color: _slideGold,
                         ),
                       ),
                       const Spacer(),
                       const Row(
                         children: [
-                          AvatarDot(label: 'A', color: Color(0xFF16C79A)),
+                          AvatarDot(label: 'A', color: _slideTeal),
                           SizedBox(width: 6),
-                          AvatarDot(label: 'H', color: Color(0xFFD4AF6B)),
+                          AvatarDot(label: 'H', color: _slideAvatarGold),
                           SizedBox(width: 6),
-                          AvatarDot(label: 'Z', color: Color(0xFF60A5FA)),
+                          AvatarDot(label: 'Z', color: _slideAvatarBlue),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -241,7 +269,7 @@ class SplitVaultShowcaseSlide extends StatelessWidget {
                         'Roommate Group',
                         style: GoogleFonts.outfit(
                           fontSize: 11.5,
-                          color: Colors.white.withValues(alpha: 0.85),
+                          color: _slideWhite.withValues(alpha: 0.85),
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -262,11 +290,11 @@ class SplitVaultShowcaseSlide extends StatelessWidget {
                     height: 132,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: _slideWhite,
                       borderRadius: BorderRadius.circular(22),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF04221B).withValues(alpha: 0.22),
+                          color: _slideShadowEmerald.withValues(alpha: 0.22),
                           blurRadius: 24,
                           offset: const Offset(0, 12),
                         ),
@@ -281,14 +309,14 @@ class SplitVaultShowcaseSlide extends StatelessWidget {
                           style: GoogleFonts.outfit(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF0E241E),
+                            color: _slideDeepInk,
                             height: 1.25,
                           ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                           decoration: const ShapeDecoration(
-                            color: Color(0xFFE5F6F0),
+                            color: _slideMintBadge,
                             shape: StadiumBorder(),
                           ),
                           child: Row(
@@ -297,7 +325,7 @@ class SplitVaultShowcaseSlide extends StatelessWidget {
                               const Icon(
                                 Icons.check_circle_rounded,
                                 size: 15,
-                                color: Color(0xFF073A2E),
+                                color: _slideForest,
                               ),
                               const SizedBox(width: 5),
                               Text(
@@ -305,7 +333,7 @@ class SplitVaultShowcaseSlide extends StatelessWidget {
                                 style: GoogleFonts.outfit(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF073A2E),
+                                  color: _slideForest,
                                 ),
                               ),
                             ],
@@ -352,13 +380,13 @@ class SecurityPdfShowcaseSlide extends StatelessWidget {
                     gradient: const LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [Color(0xFFDCF0E8), Color(0xFFC5E1D4)],
+                      colors: [_slideMintLight, _slideMintAlt],
                     ),
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.75), width: 1.5),
+                    border: Border.all(color: _slideWhite.withValues(alpha: 0.75), width: 1.5),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.15),
+                        color: _slideShadowBlack.withValues(alpha: 0.15),
                         blurRadius: 20,
                         offset: const Offset(0, 10),
                       ),
@@ -369,7 +397,7 @@ class SecurityPdfShowcaseSlide extends StatelessWidget {
                     children: [
                       const Icon(
                         Icons.verified_user_rounded,
-                        color: Color(0xFF073A2E),
+                        color: _slideForest,
                         size: 26,
                       ),
                       const Spacer(),
@@ -378,7 +406,7 @@ class SecurityPdfShowcaseSlide extends StatelessWidget {
                         style: GoogleFonts.outfit(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFF073A2E),
+                          color: _slideForest,
                           height: 1.3,
                         ),
                       ),
@@ -399,11 +427,11 @@ class SecurityPdfShowcaseSlide extends StatelessWidget {
                     height: 132,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: _slideWhite,
                       borderRadius: BorderRadius.circular(22),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF04221B).withValues(alpha: 0.22),
+                          color: _slideShadowEmerald.withValues(alpha: 0.22),
                           blurRadius: 24,
                           offset: const Offset(0, 12),
                         ),
@@ -418,7 +446,7 @@ class SecurityPdfShowcaseSlide extends StatelessWidget {
                           style: GoogleFonts.outfit(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF0E241E),
+                            color: _slideDeepInk,
                             height: 1.25,
                           ),
                         ),
@@ -427,12 +455,12 @@ class SecurityPdfShowcaseSlide extends StatelessWidget {
                             width: 82,
                             height: 32,
                             decoration: const ShapeDecoration(
-                              color: Color(0xFF073A2E),
+                              color: _slideForest,
                               shape: StadiumBorder(),
                             ),
                             child: const Icon(
                               Icons.arrow_forward_rounded,
-                              color: Colors.white,
+                              color: _slideWhite,
                               size: 16,
                             ),
                           ),
@@ -488,14 +516,14 @@ class AvatarDot extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withValues(alpha: 0.65), width: 1.2),
+        border: Border.all(color: _slideWhite.withValues(alpha: 0.65), width: 1.2),
       ),
       child: Text(
         label,
         style: GoogleFonts.outfit(
           fontSize: 11,
           fontWeight: FontWeight.w800,
-          color: const Color(0xFF03211B),
+          color: _slideDarkBotA,
         ),
       ),
     );
@@ -523,21 +551,21 @@ class SparklinePainter extends CustomPainter {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          const Color(0xFF16C79A).withValues(alpha: 0.26),
-          const Color(0xFF16C79A).withValues(alpha: 0.0),
+          _slideTeal.withValues(alpha: 0.26),
+          _slideTeal.withValues(alpha: 0.0),
         ],
       ).createShader(Rect.fromLTWH(0, 0, w, h));
     canvas.drawPath(fillPath, fillPaint);
 
     final strokePaint = Paint()
-      ..color = const Color(0xFF109372)
+      ..color = _slideSparkline
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.4
       ..strokeCap = StrokeCap.round;
     canvas.drawPath(path, strokePaint);
 
-    final dotFill = Paint()..color = const Color(0xFF0B6D55);
-    final dotHalo = Paint()..color = Colors.white.withValues(alpha: 0.85);
+    final dotFill = Paint()..color = _slideSparklineDot;
+    final dotHalo = Paint()..color = _slideWhite.withValues(alpha: 0.85);
     final points = [
       Offset(w * 0.44, h * 0.58),
       Offset(w * 0.92, math.max(8, h * 0.20)),

@@ -40,7 +40,6 @@ class SplitTypeSelector extends StatelessWidget {
     AppPalette palette,
   ) {
     final isSel = selectedType == type;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Expanded(
       child: GestureDetector(
@@ -48,17 +47,8 @@ class SplitTypeSelector extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: isSel ? palette.card : Colors.transparent,
+            color: isSel ? palette.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
-            boxShadow: isSel
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : null,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -66,7 +56,7 @@ class SplitTypeSelector extends StatelessWidget {
               Icon(
                 icon,
                 size: 16,
-                color: isSel ? palette.primary : palette.secondary,
+                color: isSel ? palette.onPrimary : palette.secondary,
               ),
               const SizedBox(height: 3),
               Text(
@@ -74,7 +64,7 @@ class SplitTypeSelector extends StatelessWidget {
                 style: GoogleFonts.outfit(
                   fontSize: 12,
                   fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                  color: isSel ? palette.primary : palette.secondary,
+                  color: isSel ? palette.onPrimary : palette.secondary,
                 ),
               ),
             ],

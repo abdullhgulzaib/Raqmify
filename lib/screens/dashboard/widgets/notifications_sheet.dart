@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_icons.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/raqmify_motion.dart';
 import '../../../core/widgets/raqmify_refresh_indicator.dart';
@@ -24,8 +24,7 @@ class NotificationsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final palette = AppPalette.of(context);
 
     return Consumer<NotificationProvider>(
       builder: (context, notifProvider, _) {
@@ -35,7 +34,7 @@ class NotificationsSheet extends StatelessWidget {
         return Container(
           height: MediaQuery.of(context).size.height * 0.75,
           decoration: BoxDecoration(
-            color: isDark ? AppColors.darkCard : AppColors.offWhite,
+            color: palette.elevated,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           ),
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
@@ -46,7 +45,7 @@ class NotificationsSheet extends StatelessWidget {
                 width: 44,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkBorder : AppColors.borderLight,
+                  color: palette.borderStrong,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -63,7 +62,7 @@ class NotificationsSheet extends StatelessWidget {
                         style: GoogleFonts.outfit(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
-                          color: isDark ? Colors.white : AppColors.darkInk,
+                          color: palette.text,
                         ),
                       ),
                       if (unreadCount > 0) ...[
@@ -71,7 +70,7 @@ class NotificationsSheet extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
-                            color: AppColors.deepEmerald,
+                            color: palette.primary,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
@@ -79,7 +78,7 @@ class NotificationsSheet extends StatelessWidget {
                             style: GoogleFonts.outfit(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                              color: palette.onPrimary,
                             ),
                           ),
                         ),
@@ -98,7 +97,7 @@ class NotificationsSheet extends StatelessWidget {
                               style: GoogleFonts.outfit(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
-                                color: isDark ? AppColors.teal : AppColors.deepEmerald,
+                                color: AppPalette.of(context).primary,
                               ),
                             ),
                           ),
@@ -106,32 +105,35 @@ class NotificationsSheet extends StatelessWidget {
                           onPressed: () async {
                             final confirmed = await showDialog<bool>(
                               context: context,
-                              builder: (ctx) => AlertDialog(
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                                title: Text(
-                                  'Clear All Notifications',
-                                  style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
-                                ),
-                                content: Text(
-                                  'Are you sure you want to clear all notifications?',
-                                  style: GoogleFonts.outfit(fontSize: 13, color: AppColors.textMuted),
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(ctx, false),
-                                    child: const Text('Cancel'),
+                              builder: (ctx) {
+                                final p = AppPalette.of(ctx);
+                                return AlertDialog(
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                  title: Text(
+                                    'Clear All Notifications',
+                                    style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: p.text),
                                   ),
-                                  ElevatedButton(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppColors.errorRed,
-                                      foregroundColor: Colors.white,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  content: Text(
+                                    'Are you sure you want to clear all notifications?',
+                                    style: GoogleFonts.outfit(fontSize: 13, color: p.secondary),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx, false),
+                                      child: const Text('Cancel'),
                                     ),
-                                    onPressed: () => Navigator.pop(ctx, true),
-                                    child: const Text('Clear All'),
-                                  ),
-                                ],
-                              ),
+                                    FilledButton(
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: p.error,
+                                        foregroundColor: p.onPrimary,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                      ),
+                                      onPressed: () => Navigator.pop(ctx, true),
+                                      child: const Text('Clear All'),
+                                    ),
+                                  ],
+                                );
+                              },
                             );
                             if (confirmed == true) {
                               await notifProvider.clearAllNotifications();
@@ -142,7 +144,7 @@ class NotificationsSheet extends StatelessWidget {
                             style: GoogleFonts.outfit(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.errorRed,
+                              color: palette.error,
                             ),
                           ),
                         ),
@@ -165,6 +167,7 @@ class NotificationsSheet extends StatelessWidget {
                         : RaqmifyRefreshIndicator(
                             onRefresh: () => notifProvider.fetchNotifications(),
                             child: ListView.separated(
+                              padding: EdgeInsets.zero,
                               physics: const AlwaysScrollableScrollPhysics(),
                               itemCount: notifications.length,
                               separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -173,7 +176,7 @@ class NotificationsSheet extends StatelessWidget {
                                 return _buildNotificationTile(
                                   context,
                                   notif,
-                                  isDark,
+                                  palette,
                                   () => notifProvider.markAsRead(notif.id),
                                 );
                               },
@@ -190,18 +193,25 @@ class NotificationsSheet extends StatelessWidget {
   Widget _buildNotificationTile(
     BuildContext context,
     NotificationModel notif,
-    bool isDark,
+    AppPalette palette,
     VoidCallback onMarkRead,
   ) {
     IconData icon = AppIcons.info;
-    Color iconColor = isDark ? AppColors.teal : AppColors.deepEmerald;
+    Color iconBg = palette.tealSoft;
+    Color iconColor = palette.primary;
 
     if (notif.type == 'alert') {
       icon = AppIcons.warning;
-      iconColor = AppColors.errorRed;
+      iconBg = palette.goldSoft;
+      iconColor = palette.gold;
+    } else if (notif.type == 'error') {
+      icon = AppIcons.warning;
+      iconBg = palette.error.withValues(alpha: 0.14);
+      iconColor = palette.error;
     } else if (notif.type == 'expense-add') {
       icon = AppIcons.receipt;
-      iconColor = AppColors.mutedGold;
+      iconBg = palette.tealSoft;
+      iconColor = palette.primary;
     }
 
     return InkWell(
@@ -217,14 +227,12 @@ class NotificationsSheet extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: notif.isRead
-              ? (isDark ? AppColors.darkSurface : Colors.white)
-              : (isDark ? AppColors.darkCard.withValues(alpha: 0.8) : AppColors.lightEmerald.withValues(alpha: 0.5)),
+          color: palette.card,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: notif.isRead
-                ? (isDark ? AppColors.darkBorder : AppColors.borderLight)
-                : AppColors.deepEmerald.withValues(alpha: 0.3),
+                ? palette.border
+                : palette.primary.withValues(alpha: 0.45),
             width: notif.isRead ? 1 : 1.5,
           ),
         ),
@@ -235,7 +243,7 @@ class NotificationsSheet extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.12),
+                color: iconBg,
                 shape: BoxShape.circle,
               ),
               child: Center(child: Icon(icon, color: iconColor, size: 18)),
@@ -254,13 +262,14 @@ class NotificationsSheet extends StatelessWidget {
                           style: GoogleFonts.outfit(
                             fontSize: 14,
                             fontWeight: notif.isRead ? FontWeight.w600 : FontWeight.w700,
-                            color: isDark ? Colors.white : AppColors.darkInk,
+                            color: palette.text,
                           ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
                         DateFormat('hh:mm a').format(notif.createdAt),
-                        style: GoogleFonts.outfit(fontSize: 12, color: isDark ? Colors.grey[400] : AppColors.textMuted),
+                        style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
                       ),
                     ],
                   ),
@@ -269,7 +278,7 @@ class NotificationsSheet extends StatelessWidget {
                     notif.message,
                     style: GoogleFonts.outfit(
                       fontSize: 12.5,
-                      color: isDark ? Colors.grey[300] : AppColors.textMuted,
+                      color: palette.secondary,
                       height: 1.3,
                     ),
                   ),

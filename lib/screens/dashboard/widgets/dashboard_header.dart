@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_icons.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../models/user_model.dart';
@@ -174,7 +173,6 @@ class _DashboardHeaderState extends State<DashboardHeader>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: palette.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
@@ -240,10 +238,8 @@ class _DashboardHeaderState extends State<DashboardHeader>
           ],
         ),
         actions: [
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: palette.primary,
-              foregroundColor: palette.onPrimary,
+          FilledButton(
+            style: FilledButton.styleFrom(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: () => Navigator.pop(ctx),
@@ -255,24 +251,25 @@ class _DashboardHeaderState extends State<DashboardHeader>
   }
 
   void _handleLogout(BuildContext context) async {
+    final palette = AppPalette.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text('Log Out', style: GoogleFonts.outfit(fontWeight: FontWeight.w700)),
         content: Text(
           'Are you sure you want to log out of your Raqmify account?',
-          style: GoogleFonts.outfit(fontSize: 14, color: AppColors.textMuted),
+          style: GoogleFonts.outfit(fontSize: 14, color: palette.secondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Cancel'),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.errorRed,
-              foregroundColor: Colors.white,
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: palette.error,
+              foregroundColor: palette.onPrimary,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: () => Navigator.pop(ctx, true),
@@ -305,8 +302,6 @@ class _DashboardHeaderState extends State<DashboardHeader>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final palette = AppPalette.of(context);
     final fullName = widget.user?.name.trim() ?? 'User';
     final firstName = fullName.isNotEmpty ? fullName.split(' ').first : 'User';
@@ -443,7 +438,7 @@ class _DashboardHeaderState extends State<DashboardHeader>
                             width: 38,
                             height: 38,
                             decoration: BoxDecoration(
-                              color: isDark ? palette.elevated : const Color(0xFFE7F1EC),
+                              color: palette.tealSoft,
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: palette.border,
@@ -456,7 +451,7 @@ class _DashboardHeaderState extends State<DashboardHeader>
                                 style: GoogleFonts.outfit(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
-                                  color: isDark ? palette.primary : const Color(0xFF0B3D34),
+                                  color: palette.primary,
                                 ),
                               ),
                             ),

@@ -119,16 +119,16 @@ class DashboardSplitSummaryCard extends StatelessWidget {
               ),
               const SizedBox(width: 12),
 
-              // You owe (Right Card: Gold accent border with palette.text for amount)
+              // You owe (Right Card: goldSoft fill + goldBorder + goldText)
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: palette.card,
+                    color: palette.goldSoft,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: palette.gold,
-                      width: 1.5,
+                      color: palette.goldBorder,
+                      width: 1.2,
                     ),
                   ),
                   child: Column(

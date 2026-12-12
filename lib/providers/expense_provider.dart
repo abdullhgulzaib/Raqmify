@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 import '../core/network/app_failure.dart';
 import '../core/network/result.dart';
+import '../core/storage/local_cache.dart';
 import '../dev/demo_data.dart';
 import '../models/expense_model.dart';
 
@@ -12,6 +14,11 @@ class ExpenseProvider extends ChangeNotifier {
   List<ExpenseModel> _expenses = [];
   bool _isLoading = false;
   bool _isLoadingMore = false;
+  bool _isSyncing = false;
+  bool _isFromCache = false;
+  bool _lastSyncFailed = false;
+  DateTime? _lastSyncedAt;
+  String? _activeUserId;
   String? _errorMessage;
 
   // Pagination (Q3)
@@ -27,6 +34,10 @@ class ExpenseProvider extends ChangeNotifier {
   List<ExpenseModel> get expenses => _expenses;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
+  bool get isSyncing => _isSyncing;
+  bool get isFromCache => _isFromCache;
+  bool get lastSyncFailed => _lastSyncFailed;
+  DateTime? get lastSyncedAt => _lastSyncedAt;
   String? get errorMessage => _errorMessage;
   bool get hasMore => _hasMore;
   String get searchQuery => _searchQuery;
@@ -41,6 +52,11 @@ class ExpenseProvider extends ChangeNotifier {
     _expenses = [];
     _currentPage = 1;
     _hasMore = true;
+    _isSyncing = false;
+    _isFromCache = false;
+    _lastSyncFailed = false;
+    _lastSyncedAt = null;
+    _activeUserId = null;
     _errorMessage = null;
     notifyListeners();
   }
@@ -108,14 +124,47 @@ class ExpenseProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Fetch with Pagination (Q3)
-  Future<void> fetchExpenses({bool refresh = false}) async {
+  /// Loads last saved expenses from device cache immediately without setting isLoading (S4).
+  Future<void> loadFromCache(String userId) async {
+    if (userId.trim().isEmpty) return;
+    _activeUserId = userId;
+    try {
+      final cached = await LocalCache.read(userId, 'expenses');
+      if (cached == null) return;
+      final rawList = cached['data'];
+      if (rawList is List) {
+        final parsed = rawList
+            .whereType<Map>()
+            .map((m) => ExpenseModel.fromJson(Map<String, dynamic>.from(m)))
+            .toList();
+        _expenses = parsed;
+        _isFromCache = true;
+        _lastSyncFailed = false;
+        _lastSyncedAt = DateTime.tryParse(cached['savedAt']?.toString() ?? '');
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  // Fetch with Pagination (Q3, S4, S5)
+  Future<void> fetchExpenses({
+    bool refresh = false,
+    bool silent = false,
+    String? userId,
+  }) async {
     if (refresh) {
       _currentPage = 1;
       _hasMore = true;
     }
+    if (userId != null && userId.isNotEmpty) {
+      _activeUserId = userId;
+    }
+    final effectiveUserId = (userId != null && userId.isNotEmpty) ? userId : _activeUserId;
 
-    _isLoading = true;
+    if (!silent && _expenses.isEmpty) {
+      _isLoading = true;
+    }
+    _isSyncing = true;
     _errorMessage = null;
     notifyListeners();
 
@@ -137,20 +186,31 @@ class ExpenseProvider extends ChangeNotifier {
 
         if (refresh || _currentPage == 1) {
           _expenses = fetched;
+          if (effectiveUserId != null && effectiveUserId.isNotEmpty) {
+            unawaited(LocalCache.write(effectiveUserId, 'expenses', list.take(50).toList()));
+          }
         } else {
           _expenses.addAll(fetched);
         }
 
         _hasMore = fetched.length >= _pageSize;
+        _isFromCache = false;
+        _lastSyncFailed = false;
+        _lastSyncedAt = DateTime.now();
       } else {
         if (refresh || _currentPage == 1) _expenses = [];
         _hasMore = false;
+        _isFromCache = false;
+        _lastSyncFailed = false;
+        _lastSyncedAt = DateTime.now();
       }
     } catch (e) {
       final failure = AppFailure.fromException(e);
       _errorMessage = failure.message;
+      _lastSyncFailed = true;
     } finally {
       _isLoading = false;
+      _isSyncing = false;
       notifyListeners();
     }
   }

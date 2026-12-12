@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import '../constants/app_colors.dart';
 import '../constants/app_icons.dart';
+import '../theme/app_palette.dart';
 
 /// Global error boundary and friendly recovery widget (Q9).
 class AppErrorBoundary extends StatelessWidget {
@@ -16,13 +16,10 @@ class AppErrorBoundary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surfaceColor = isDark ? const Color(0xFF1E2826) : Colors.white;
-    final textColor = isDark ? Colors.white : AppColors.darkInk;
-    final subtextColor = isDark ? Colors.white70 : AppColors.textMuted;
+    final palette = AppPalette.of(context);
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF121B19) : AppColors.offWhite,
+      backgroundColor: palette.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -30,11 +27,12 @@ class AppErrorBoundary extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(28),
               decoration: BoxDecoration(
-                color: surfaceColor,
+                color: palette.card,
                 borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: palette.border),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+                    color: palette.scrim.withValues(alpha: 0.16),
                     blurRadius: 20,
                     offset: const Offset(0, 8),
                   ),
@@ -47,12 +45,12 @@ class AppErrorBoundary extends StatelessWidget {
                     width: 64,
                     height: 64,
                     decoration: BoxDecoration(
-                      color: AppColors.errorRed.withValues(alpha: 0.12),
+                      color: palette.error.withValues(alpha: 0.14),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       AppIcons.alert,
-                      color: AppColors.errorRed,
+                      color: palette.error,
                       size: 32,
                     ),
                   ),
@@ -63,7 +61,7 @@ class AppErrorBoundary extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
-                      color: textColor,
+                      color: palette.text,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -72,7 +70,7 @@ class AppErrorBoundary extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,
-                      color: subtextColor,
+                      color: palette.secondary,
                       height: 1.45,
                     ),
                   ),
@@ -81,17 +79,17 @@ class AppErrorBoundary extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.05),
+                        color: palette.inputFill,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         errorDetails!.exceptionAsString(),
                         maxLines: 4,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontFamily: 'monospace',
-                          color: AppColors.errorRed,
+                          color: palette.error,
                         ),
                       ),
                     ),
@@ -100,7 +98,7 @@ class AppErrorBoundary extends StatelessWidget {
                   SizedBox(
                     width: double.infinity,
                     height: 48,
-                    child: ElevatedButton(
+                    child: FilledButton(
                       onPressed: () {
                         if (onReset != null) {
                           onReset!();
@@ -108,10 +106,7 @@ class AppErrorBoundary extends StatelessWidget {
                           Navigator.of(context).maybePop();
                         }
                       },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.deepEmerald,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
+                      style: FilledButton.styleFrom(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),

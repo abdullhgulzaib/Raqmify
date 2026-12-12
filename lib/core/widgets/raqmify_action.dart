@@ -3,6 +3,7 @@
 // Depends on raqmify_motion.dart (same folder).
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../theme/app_palette.dart';
 import 'raqmify_motion.dart';
 
 /// Runs [task] and shows the Rise loader while it is pending.
@@ -33,11 +34,12 @@ Future<bool> runWithRise(
   final timer = Timer(showAfter, () {
     if (!navigator.mounted) return;
     open = true;
+    final scrimColor = AppPalette.of(navigator.context).scrim;
     showDialog<void>(
       context: navigator.context,
       barrierDismissible: false,
       useRootNavigator: true,
-      barrierColor: Colors.black45,
+      barrierColor: scrimColor,
       builder: (_) => PopScope(
         canPop: false,
         child: _RiseCard(message: message, child: const RaqmifyLoader(size: 56)),
@@ -60,11 +62,12 @@ Future<bool> runWithRise(
   }
 
   if (ok && showSuccess && navigator.mounted) {
+    final scrimColor = AppPalette.of(navigator.context).scrim;
     await showDialog<void>(
       context: navigator.context,
       barrierDismissible: false,
       useRootNavigator: true,
-      barrierColor: Colors.black45,
+      barrierColor: scrimColor,
       builder: (dialogContext) => _RiseCard(
         message: message,
         child: RaqmifySuccess(
@@ -86,10 +89,10 @@ class _RiseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final palette = AppPalette.of(context);
     return Center(
       child: Material(
-        color: dark ? const Color(0xFF27352F) : Colors.white,
+        color: palette.elevated,
         borderRadius: BorderRadius.circular(24),
         child: Padding(
           padding: const EdgeInsets.all(28),
@@ -105,7 +108,7 @@ class _RiseCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: dark ? const Color(0xFFE8EFEB) : const Color(0xFF101817),
+                    color: palette.text,
                   ),
                 ),
               ],

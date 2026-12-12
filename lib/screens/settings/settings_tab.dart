@@ -5,10 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_icons.dart';
+import '../../core/services/push_notification_service.dart';
 import '../../core/theme/app_palette.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/utils/pdf_generator.dart';
 import '../../core/widgets/raqmify_action.dart';
 import '../../core/widgets/raqmify_motion.dart';
@@ -27,17 +26,13 @@ class SettingsTab extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        final dialogBg = isDark ? const Color(0xFF1B2422) : Colors.white;
-        final textColor = isDark ? Colors.white : AppColors.darkInk;
-        final inputBg = isDark ? const Color(0xFF24322F) : AppColors.surfaceSubtle;
+        final p = AppPalette.of(ctx);
 
         return AlertDialog(
-          backgroundColor: dialogBg,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text(
             'Set 4-Digit Privacy PIN',
-            style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: textColor),
+            style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: p.text),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -45,7 +40,7 @@ class SettingsTab extends StatelessWidget {
             children: [
               Text(
                 'Enter a 4-digit PIN to secure your sensitive balance and hostel debt calculations.',
-                style: GoogleFonts.outfit(fontSize: 13, color: AppColors.textMuted),
+                style: GoogleFonts.outfit(fontSize: 13, color: p.secondary),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -53,16 +48,10 @@ class SettingsTab extends StatelessWidget {
                 keyboardType: TextInputType.number,
                 maxLength: 4,
                 obscureText: true,
-                style: TextStyle(color: textColor, letterSpacing: 8, fontWeight: FontWeight.w700),
-                decoration: InputDecoration(
+                style: TextStyle(color: p.text, letterSpacing: 8, fontWeight: FontWeight.w700),
+                decoration: const InputDecoration(
                   hintText: '••••',
-                  prefixIcon: const Icon(AppIcons.lock, color: AppColors.deepEmerald),
-                  filled: true,
-                  fillColor: inputBg,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
+                  prefixIcon: Icon(AppIcons.lock),
                 ),
               ),
             ],
@@ -72,10 +61,8 @@ class SettingsTab extends StatelessWidget {
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Cancel'),
             ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.deepEmerald,
-                foregroundColor: Colors.white,
+            FilledButton(
+              style: FilledButton.styleFrom(
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
               onPressed: () {
@@ -130,14 +117,21 @@ class SettingsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final authProvider = Provider.of<AuthProvider>(context);
     final user = authProvider.currentUser;
-
-    final cardBg = isDark ? const Color(0xFF1E2826) : Colors.white;
-    final textColor = isDark ? Colors.white : AppColors.darkInk;
-    final borderColor = isDark ? AppColors.darkBorder : AppColors.borderLight;
     final palette = AppPalette.of(context);
+
+    Widget iconTile(IconData icon) {
+      return Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: palette.tealSoft,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(icon, color: palette.primary, size: 20),
+      );
+    }
 
     return Scaffold(
       backgroundColor: palette.background,
@@ -147,12 +141,17 @@ class SettingsTab extends StatelessWidget {
           style: GoogleFonts.outfit(
             fontSize: 20,
             fontWeight: FontWeight.w700,
-            color: textColor,
+            color: palette.text,
           ),
         ),
       ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.only(left: 20, right: 20, top: 12, bottom: kContentBottomInset + MediaQuery.of(context).padding.bottom),
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 12,
+          bottom: kContentBottomInset + 24 + MediaQuery.of(context).padding.bottom,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -160,21 +159,21 @@ class SettingsTab extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: cardBg,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: borderColor),
+                color: palette.card,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: palette.border),
               ),
               child: Row(
                 children: [
                   CircleAvatar(
                     radius: 30,
-                    backgroundColor: AppColors.deepEmerald,
+                    backgroundColor: palette.tealSoft,
                     child: Text(
                       user?.name.isNotEmpty == true ? user!.name[0].toUpperCase() : 'R',
                       style: GoogleFonts.outfit(
                         fontSize: 24,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: palette.primary,
                       ),
                     ),
                   ),
@@ -188,21 +187,21 @@ class SettingsTab extends StatelessWidget {
                           style: GoogleFonts.outfit(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
-                            color: textColor,
+                            color: palette.text,
                           ),
                         ),
                         Text(
                           user?.email ?? 'rana@hostel.edu.pk',
                           style: GoogleFonts.outfit(
                             fontSize: 13,
-                            color: AppColors.textMuted,
+                            color: palette.secondary,
                           ),
                         ),
                         const SizedBox(height: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF1A3831) : AppColors.lightEmerald,
+                            color: palette.tealSoft,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -210,7 +209,7 @@ class SettingsTab extends StatelessWidget {
                             style: GoogleFonts.outfit(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: isDark ? const Color(0xFF68D391) : AppColors.deepEmerald,
+                              color: palette.primary,
                             ),
                           ),
                         ),
@@ -228,60 +227,70 @@ class SettingsTab extends StatelessWidget {
               style: GoogleFonts.outfit(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: textColor,
+                color: palette.text,
               ),
             ),
             const SizedBox(height: 12),
 
             Material(
-              color: cardBg,
+              color: palette.card,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: BorderSide(color: borderColor),
+                side: BorderSide(color: palette.border),
               ),
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
                   ListTile(
-                    leading: Icon(AppIcons.lock, color: palette.primary),
+                    leading: iconTile(AppIcons.lock),
                     title: Text(
                       '4-Digit Security PIN',
-                      style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600, color: textColor),
+                      style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600, color: palette.text),
                     ),
                     subtitle: Text(
                       authProvider.hasPin ? 'PIN is active (••••)' : 'Not set (tap to set)',
-                      style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                      style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
                     ),
-                    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                    trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: palette.secondary),
                     onTap: () => _showSetPinDialog(context),
                   ),
-                  Divider(height: 1, indent: 56, color: borderColor),
+                  Divider(height: 1, indent: 68, color: palette.border),
                   SwitchListTile(
-                    secondary: Icon(Icons.fingerprint_rounded, color: palette.primary),
+                    secondary: iconTile(Icons.fingerprint_rounded),
                     title: Text(
                       'Biometric / Fingerprint Unlock',
-                      style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600, color: textColor),
+                      style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600, color: palette.text),
                     ),
                     subtitle: Text(
                       'Unlock app with fingerprint sensor or device passcode',
-                      style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                      style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
                     ),
                     value: authProvider.isBiometricEnabled,
                     onChanged: (val) => authProvider.setBiometricEnabled(val),
                   ),
-                  Divider(height: 1, indent: 56, color: borderColor),
+                  Divider(height: 1, indent: 68, color: palette.border),
                   SwitchListTile(
-                    secondary: RaqmifyPrivacyMark(
-                      revealed: !authProvider.isPrivacyMasked,
-                      size: 28,
+                    secondary: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: palette.tealSoft,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Center(
+                        child: RaqmifyPrivacyMark(
+                          revealed: !authProvider.isPrivacyMasked,
+                          size: 28,
+                        ),
+                      ),
                     ),
                     title: Text(
                       'Privacy Mode (Eye)',
-                      style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600, color: textColor),
+                      style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600, color: palette.text),
                     ),
                     subtitle: Text(
                       'Hide balances across all screens',
-                      style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                      style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
                     ),
                     value: authProvider.isPrivacyMasked,
                     onChanged: (_) async {
@@ -289,6 +298,8 @@ class SettingsTab extends StatelessWidget {
                       await authProvider.togglePrivacyMask();
                     },
                   ),
+                  Divider(height: 1, indent: 68, color: palette.border),
+                  _PushNotificationsTile(iconTile: iconTile),
                 ],
               ),
             ),
@@ -305,54 +316,52 @@ class SettingsTab extends StatelessWidget {
                       style: GoogleFonts.outfit(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: textColor,
+                        color: palette.text,
                       ),
                     ),
                     const SizedBox(height: 12),
                     Material(
-                      color: cardBg,
+                      color: palette.card,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
-                        side: BorderSide(color: borderColor),
+                        side: BorderSide(color: palette.border),
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: Column(
                         children: [
                           RadioListTile<ThemeMode>(
-                            title: Text('System Default', style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: textColor)),
-                            subtitle: Text('Follow operating system setting', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
+                            title: Text('System Default', style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: palette.text)),
+                            subtitle: Text('Follow operating system setting', style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary)),
                             value: ThemeMode.system,
                             groupValue: themeProvider.themeMode,
-                            activeColor: palette.primary,
                             onChanged: (mode) => themeProvider.setThemeMode(mode!),
                           ),
-                          Divider(height: 1, indent: 56, color: borderColor),
+                          Divider(height: 1, indent: 56, color: palette.border),
                           RadioListTile<ThemeMode>(
-                            title: Text('Light Mode', style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: textColor)),
-                            subtitle: Text('Crisp Off-white & Emerald', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
+                            title: Text('Light Mode', style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: palette.text)),
+                            subtitle: Text('Crisp Off-white & Emerald', style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary)),
                             value: ThemeMode.light,
                             groupValue: themeProvider.themeMode,
-                            activeColor: palette.primary,
                             onChanged: (mode) => themeProvider.setThemeMode(mode!),
                           ),
-                          Divider(height: 1, indent: 56, color: borderColor),
+                          Divider(height: 1, indent: 56, color: palette.border),
                           RadioListTile<ThemeMode>(
-                            title: Text('Dark Mode', style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: textColor)),
-                            subtitle: Text('Near-black (#101817) & Teal', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
+                            title: Text('Dark Mode', style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: palette.text)),
+                            subtitle: Text('Near-black (#101817) & Teal', style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary)),
                             value: ThemeMode.dark,
                             groupValue: themeProvider.themeMode,
-                            activeColor: palette.primary,
                             onChanged: (mode) => themeProvider.setThemeMode(mode!),
                           ),
-                          Divider(height: 1, indent: 16, endIndent: 16, color: borderColor),
+                          Divider(height: 1, indent: 16, endIndent: 16, color: palette.border),
                           SwitchListTile(
+                            secondary: iconTile(Icons.blur_off_rounded),
                             title: Text(
                               'Reduce transparency',
-                              style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: textColor),
+                              style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: palette.text),
                             ),
                             subtitle: Text(
                               'Use solid emerald bar instead of frosted glass',
-                              style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                              style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
                             ),
                             value: themeProvider.reduceTransparency,
                             onChanged: (val) => themeProvider.setReduceTransparency(val),
@@ -372,27 +381,27 @@ class SettingsTab extends StatelessWidget {
               style: GoogleFonts.outfit(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: textColor,
+                color: palette.text,
               ),
             ),
             const SizedBox(height: 12),
 
             Material(
-              color: cardBg,
+              color: palette.card,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: BorderSide(color: borderColor),
+                side: BorderSide(color: palette.border),
               ),
               clipBehavior: Clip.antiAlias,
               child: ListTile(
-                leading: Icon(Icons.picture_as_pdf_rounded, color: palette.primary),
+                leading: iconTile(Icons.picture_as_pdf_rounded),
                 title: Text(
                   'Generate PDF Statement',
-                  style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600, color: textColor),
+                  style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600, color: palette.text),
                 ),
                 subtitle: Text(
                   'Formatted itemized statement with official header',
-                  style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                  style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
                 ),
                 trailing: Icon(Icons.download_rounded, color: palette.primary),
                 onTap: () => _exportPdf(context),
@@ -400,18 +409,22 @@ class SettingsTab extends StatelessWidget {
             ),
             const SizedBox(height: 14),
 
-            // Smart Retention Policy Notice Banner
+            // Smart Retention Policy Notice Banner (Gold rule 3)
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF162B24) : AppColors.surfaceSubtle,
+                color: palette.goldSoft,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: borderColor),
+                border: Border.all(color: palette.goldBorder),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.info_outline_rounded, size: 20, color: AppColors.deepEmerald),
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 20,
+                    color: palette.gold,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -422,13 +435,13 @@ class SettingsTab extends StatelessWidget {
                           style: GoogleFonts.outfit(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: isDark ? const Color(0xFF68D391) : AppColors.deepEmerald,
+                            color: palette.goldText,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           'As specified in the system design, detailed daily transactions are archived after 60 days to optimize local storage and privacy. Generate monthly PDF statements for permanent recordkeeping.',
-                          style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted, height: 1.4),
+                          style: GoogleFonts.outfit(fontSize: 12, color: palette.text, height: 1.4),
                         ),
                       ],
                     ),
@@ -444,7 +457,7 @@ class SettingsTab extends StatelessWidget {
               style: GoogleFonts.outfit(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: textColor,
+                color: palette.text,
               ),
             ),
             const SizedBox(height: 12),
@@ -452,47 +465,42 @@ class SettingsTab extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: cardBg,
+                color: palette.card,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: borderColor),
+                border: Border.all(color: palette.border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF1A3831) : AppColors.lightEmerald,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(AppIcons.wallet, color: AppColors.deepEmerald),
-                      ),
+                      iconTile(AppIcons.wallet),
                       const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Raqmify Mobile v1.0.0',
-                            style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700, color: textColor),
-                          ),
-                          Text(
-                            '"Your money, your control."',
-                            style: GoogleFonts.outfit(
-                              fontSize: 12,
-                              fontStyle: FontStyle.italic,
-                              color: AppColors.textMuted,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Raqmify Mobile v1.0.0',
+                              style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700, color: palette.text),
                             ),
-                          ),
-                        ],
+                            Text(
+                              '"Your money, your control."',
+                              style: GoogleFonts.outfit(
+                                fontSize: 12,
+                                fontStyle: FontStyle.italic,
+                                color: palette.secondary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   Text(
                     'Built for Mobile Computing Lab Final Evaluation.\nIncludes 4-Digit Privacy Vault, Dynamic Daily Averages, Pairwise Debt Simplification, Single TID Batch Settlement, and Local PDF Statement Export.',
-                    style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted, height: 1.4),
+                    style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary, height: 1.4),
                   ),
                 ],
               ),
@@ -503,13 +511,14 @@ class SettingsTab extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                icon: const Icon(Icons.logout_rounded, color: AppColors.errorRed),
+                icon: Icon(Icons.logout_rounded, color: palette.error),
                 label: Text(
                   'Sign Out',
-                  style: GoogleFonts.outfit(color: AppColors.errorRed, fontWeight: FontWeight.w600),
+                  style: GoogleFonts.outfit(color: palette.error, fontWeight: FontWeight.w600),
                 ),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: AppColors.errorRed),
+                  foregroundColor: palette.error,
+                  side: BorderSide(color: palette.error),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
@@ -530,10 +539,61 @@ class SettingsTab extends StatelessWidget {
                 },
               ),
             ),
-            const SizedBox(height: 40),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PushNotificationsTile extends StatefulWidget {
+  final Widget Function(IconData icon) iconTile;
+
+  const _PushNotificationsTile({required this.iconTile});
+
+  @override
+  State<_PushNotificationsTile> createState() => _PushNotificationsTileState();
+}
+
+class _PushNotificationsTileState extends State<_PushNotificationsTile> {
+  bool _enabled = true;
+
+  @override
+  void initState() {
+    super.initState();
+    PushNotificationService().isPushEnabled().then((val) {
+      if (mounted) {
+        setState(() => _enabled = val);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return SwitchListTile(
+      secondary: widget.iconTile(Icons.notifications_active_outlined),
+      title: Text(
+        'Push Notifications',
+        style: GoogleFonts.outfit(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: palette.text,
+        ),
+      ),
+      subtitle: Text(
+        'Alerts for splits, payment proofs, and balance reminders',
+        style: GoogleFonts.outfit(
+          fontSize: 12,
+          color: palette.secondary,
+        ),
+      ),
+      value: _enabled,
+      onChanged: (val) async {
+        unawaited(HapticFeedback.selectionClick());
+        setState(() => _enabled = val);
+        await PushNotificationService().setPushEnabled(val);
+      },
     );
   }
 }

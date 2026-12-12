@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../models/user_model.dart';
 
 class CompactAccountDropdown extends StatelessWidget {
@@ -25,27 +25,21 @@ class CompactAccountDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final palette = AppPalette.of(context);
 
     final name = user?.name.trim() ?? 'User';
     final email = user?.email.trim() ?? 'user@raqmify.com';
     final initial = name.isNotEmpty ? name[0].toUpperCase() : 'U';
 
-    final bg = isDark ? const Color(0xFF1B2623) : Colors.white;
-    final borderColor = isDark ? const Color(0xFF2B3A36) : const Color(0xFFE2EAE5);
-    final textNameColor = isDark ? Colors.white : const Color(0xFF101817);
-    final textEmailColor = isDark ? const Color(0xFF9EABA7) : const Color(0xFF61716D);
-
     return Container(
       width: 224,
       decoration: BoxDecoration(
-        color: bg,
+        color: palette.elevated,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor, width: 1),
+        border: Border.all(color: palette.border, width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+            color: palette.scrim,
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -62,8 +56,8 @@ class CompactAccountDropdown extends StatelessWidget {
               Container(
                 width: 34,
                 height: 34,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFE7F1EC), // Soft Sage
+                decoration: BoxDecoration(
+                  color: palette.tealSoft,
                   shape: BoxShape.circle,
                 ),
                 child: Center(
@@ -72,7 +66,7 @@ class CompactAccountDropdown extends StatelessWidget {
                     style: GoogleFonts.outfit(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF0B3D34), // Deep Emerald
+                      color: palette.primary,
                     ),
                   ),
                 ),
@@ -90,7 +84,7 @@ class CompactAccountDropdown extends StatelessWidget {
                       style: GoogleFonts.outfit(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: textNameColor,
+                        color: palette.text,
                       ),
                     ),
                     const SizedBox(height: 1),
@@ -100,7 +94,7 @@ class CompactAccountDropdown extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.outfit(
                         fontSize: 12,
-                        color: textEmailColor,
+                        color: palette.secondary,
                       ),
                     ),
                   ],
@@ -110,56 +104,56 @@ class CompactAccountDropdown extends StatelessWidget {
           ),
 
           const SizedBox(height: 8),
-          Divider(height: 1, thickness: 1, color: borderColor),
+          Divider(height: 1, thickness: 1, color: palette.border),
           const SizedBox(height: 4),
 
           // B. Vertical Menu Column (6 items)
           _buildMenuItem(
             icon: Icons.person_outline_rounded,
             label: 'My Profile',
-            iconColor: AppColors.deepEmerald,
-            textColor: textNameColor,
-            isDark: isDark,
+            iconColor: palette.primary,
+            textColor: palette.text,
+            palette: palette,
             onTap: onMyProfile,
           ),
           _buildMenuItem(
             icon: Icons.settings_outlined,
             label: 'Account Settings',
-            iconColor: AppColors.deepEmerald,
-            textColor: textNameColor,
-            isDark: isDark,
+            iconColor: palette.primary,
+            textColor: palette.text,
+            palette: palette,
             onTap: onAccountSettings,
           ),
           _buildMenuItem(
             icon: Icons.lock_outline_rounded,
             label: 'Privacy Vault',
-            iconColor: AppColors.deepEmerald,
-            textColor: textNameColor,
-            isDark: isDark,
+            iconColor: palette.primary,
+            textColor: palette.text,
+            palette: palette,
             onTap: onPrivacyVault,
           ),
           _buildMenuItem(
             icon: Icons.notifications_none_rounded,
             label: 'Notifications',
-            iconColor: AppColors.deepEmerald,
-            textColor: textNameColor,
-            isDark: isDark,
+            iconColor: palette.primary,
+            textColor: palette.text,
+            palette: palette,
             onTap: onNotifications,
           ),
           _buildMenuItem(
             icon: Icons.help_outline_rounded,
             label: 'Help & Support',
-            iconColor: AppColors.deepEmerald,
-            textColor: textNameColor,
-            isDark: isDark,
+            iconColor: palette.primary,
+            textColor: palette.text,
+            palette: palette,
             onTap: onHelpSupport,
           ),
           _buildMenuItem(
             icon: Icons.logout_rounded,
             label: 'Log Out',
-            iconColor: const Color(0xFFE53E3E), // Muted red
-            textColor: const Color(0xFFE53E3E),
-            isDark: isDark,
+            iconColor: palette.error,
+            textColor: palette.error,
+            palette: palette,
             onTap: onLogout,
           ),
         ],
@@ -172,14 +166,14 @@ class CompactAccountDropdown extends StatelessWidget {
     required String label,
     required Color iconColor,
     required Color textColor,
-    required bool isDark,
+    required AppPalette palette,
     required VoidCallback onTap,
   }) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
-      hoverColor: const Color(0xFFE7F1EC).withValues(alpha: 0.3),
-      splashColor: const Color(0xFFE7F1EC).withValues(alpha: 0.5),
+      hoverColor: palette.tealSoft.withValues(alpha: 0.4),
+      splashColor: palette.tealSoft.withValues(alpha: 0.6),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6.5),
         child: Row(

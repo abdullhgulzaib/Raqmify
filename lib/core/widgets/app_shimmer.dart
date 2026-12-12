@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_palette.dart';
 
 /// Pure Flutter shimmer loading skeleton widget (U1).
 class AppShimmer extends StatefulWidget {
@@ -52,9 +53,9 @@ class _AppShimmerState extends State<AppShimmer> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final baseColor = isDark ? const Color(0xFF1F2B28) : const Color(0xFFE4ECE9);
-    final highlightColor = isDark ? const Color(0xFF2C3E3A) : const Color(0xFFF4F8F7);
+    final palette = AppPalette.of(context);
+    final baseColor = palette.inputFill;
+    final highlightColor = palette.elevated;
 
     return AnimatedBuilder(
       animation: _animation,
@@ -93,8 +94,7 @@ class ShimmerListPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF1E2826) : Colors.white;
+    final palette = AppPalette.of(context);
 
     return ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -104,10 +104,10 @@ class ShimmerListPlaceholder extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: cardBg,
+            color: palette.card,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: isDark ? const Color(0xFF2C3E3A) : const Color(0xFFE4ECE9),
+              color: palette.border,
             ),
           ),
           child: const Row(

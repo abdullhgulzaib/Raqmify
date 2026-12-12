@@ -98,29 +98,36 @@ To sign production release builds:
 
 Raqmify features a single source of truth for color tokens, wired directly into `ThemeData` across Light and Dark themes.
 
-### Theme Tokens (`AppPalette`)
+### Design tokens (`docs/design-tokens.md` & `AppPalette`)
 
-Color tokens are accessed anywhere in the presentation layer using `AppPalette.of(context)`:
+Color tokens are defined in [app_palette.dart](file:///C:/Users/You_The_Real_Beast/.gemini/antigravity/scratch/raqmify/lib/core/theme/app_palette.dart) and specified alongside layout/component recipes in [design-tokens.md](file:///C:/Users/You_The_Real_Beast/.gemini/antigravity/scratch/raqmify/docs/design-tokens.md). Screens and reusable widgets resolve all colors via `AppPalette.of(context)`:
 
 - `background`: Base canvas and scaffold background.
-- `card`: Elevated content containers, cards, and bottom sheets.
-- `elevated`: Floating surfaces, dropdown overlays, and high-elevation modals.
-- `primary`: Signature deep emerald brand accent.
-- `onPrimary`: High-contrast foreground text/icon color for elements resting on primary surfaces (dark ink on teal in dark mode, crisp white in light mode).
-- `text`: High-emphasis primary headings and numbers.
-- `secondary`: Supporting descriptions, metadata, and timestamps (minimum 12 sp).
-- `gold`: Accent highlight for debt warnings, badges, and attention elements.
-- `goldText`: Readable gold treatment strictly for text elements.
-- `border`: Subtle card borders and list separators.
-- `borderStrong`: Form input outlines and focused control indicators.
-- `inputFill`: Text field surfaces and inactive filter chip backgrounds.
-- `error`: Form validation errors, destructive actions, and critical notifications.
-- `success`: Completed settlements, payment verification, and positive sync badges.
-- `warning`: Pending reviews, expiring notices, and temporary retention warnings.
+- `card`: Standard content cards (`#FFFFFF` light / `#202B27` dark).
+- `elevated`: Floating sheets, dialogs, dropdown overlays, and loader cards.
+- `inputFill`: Text field fill and inactive controls.
+- `primary` / `onPrimary`: Signature emerald in light mode (`#0B3D34` / `#FFFFFF`) and vibrant mint-teal in dark mode (`#16C79A` / `#081C17`).
+- `tealSoft`: Low-emphasis teal container tint for icon tiles and avatars.
+- `text` / `secondary` / `hint`: Primary copy, muted metadata (`>= 12 sp`), and input hint text.
+- `border` / `borderStrong` / `scrim`: Subtle borders, form input outlines, and modal backdrop scrims.
+- `gold` / `goldText` / `goldSoft` / `goldBorder` / `onGold`: Reserved strictly for owe tiles/rows, pending/unpaid/under-review status chips and banners, the 60-day retention card/banner, masked eye state, invite code box, Admin badge, debug demo button, Custom split auto-calculated badge, and offline cache banner.
+- `error` / `success` / `warning`: Semantic feedback tokens.
+- `// brand-surface`: Intentional constant exception marker required on brand surfaces that keep deep emerald styling in both modes (Splash, Welcome & slide cards, Dashboard hero balance card, `GlassNavBar`, full-screen receipt viewer, Rise bars). Enforced automatically by `test/no_hardcoded_colors_test.dart` and WCAG contrast checks in `test/palette_contrast_test.dart`.
+- **Analytics Category Palette**: `AnalyticsProvider.getCategoryColor(category, dark: isDark)` switches to high-luminance mint/gold chart colors in dark mode (`>= 5.7:1` contrast against `#202B27`).
 
 ### ThemeData Integration
 
-`AppTheme.lightTheme` and `AppTheme.darkTheme` consume `AppPalette.light` and `AppPalette.dark` respectively, establishing consistent global defaults for `ColorScheme`, `scaffoldBackgroundColor`, `cardTheme`, `dividerColor`, `inputDecorationTheme`, `elevatedButtonTheme`, and `chipTheme`.
+`AppTheme.lightTheme` and `AppTheme.darkTheme` consume `AppPalette.light` and `AppPalette.dark`, wiring `ColorScheme`, `scaffoldBackgroundColor`, `cardTheme`, `dialogTheme`, `inputDecorationTheme` (including focus-aware `prefixIconColor`), `chipTheme`, `checkboxTheme`, `radioTheme`, `tabBarTheme`, `dropdownMenuTheme`, `popupMenuTheme`, `listTileTheme`, `floatingActionButtonTheme`, `datePickerTheme`, `timePickerTheme`, and `segmentedButtonTheme`.
+
+---
+
+## Performance: cache and warm-up
+
+1. **Instant Local Startup (Chunk S1)**: `SplashScreen` animates for 1100 ms in parallel with `AuthProvider.init()`, which completes strictly from `SharedPreferences` and `FlutterSecureStorage` without blocking on `/api/auth/me`. `MainNavigationScreen` runs unawaited `auth.validateSessionInBackground()` (8 s timeout) in its initial post-frame callback.
+2. **Immediate Auth Navigation (Chunk S2)**: Successful login and registration pop straight to setup/unlock/home and kick off `ExpenseProvider.fetchExpenses()` and `SplitProvider.fetchGroupsAndData()` asynchronously.
+3. **Timeouts, Retry & Warm-Up (Chunk S3)**: `ApiClient` defaults to 12 s connect / 20 s receive timeouts (with 45 s per-request send/receive timeouts on receipt upload endpoints), performs a single 800 ms retry strictly on idempotent `GET` requests for transient timeouts/502/503/504 errors, and triggers `unawaited(ApiClient().warmUp())` to `/api/warmup` (6 s timeout) right at `main()` startup.
+4. **Stale-While-Revalidate Local Cache (Chunk S4)**: `LocalCache` writes `{ "savedAt": ..., "data": ... }` JSON files inside the app support directory (`expenses` capped at 50 items and `summary` for SplitVault). Cached data hydrates synchronously into providers before network refreshes finish, and `LocalCache.clearUser(userId)` wipes cached files on logout or session expiry.
+5. **Progressive Loading UX (Chunk S5)**: Empty initial states display theme-aware `Skeleton` placeholders, background refreshes while cached data is present show a non-blocking `SyncStatusRow` with `RaqmifyLoader(size: 16)`, and offline refresh failures display a dismissible `OfflineCacheBanner` with timestamp and Retry trigger.
 
 ---
 

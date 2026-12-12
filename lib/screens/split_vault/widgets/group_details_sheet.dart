@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/network/result.dart';
 import '../../../core/widgets/raqmify_action.dart';
@@ -116,10 +115,10 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
 
   Future<void> _handleRemoveMember(GroupMember member) async {
     final isSelf = member.userId == widget.currentUserId;
+    final palette = AppPalette.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           isSelf ? 'Leave Group' : 'Remove Member',
           style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
@@ -128,17 +127,18 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
           isSelf
               ? 'Are you sure you want to leave "${_group.name}"?'
               : 'Are you sure you want to remove "${member.name}" from "${_group.name}"?',
-          style: GoogleFonts.outfit(fontSize: 13, color: AppColors.textMuted),
+          style: GoogleFonts.outfit(fontSize: 13, color: palette.secondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Cancel'),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.errorRed,
-              foregroundColor: Colors.white,
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: palette.error,
+              foregroundColor: palette.onPrimary,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: () => Navigator.pop(ctx, true),
@@ -160,15 +160,17 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('You have left "${_group.name}".'),
-            backgroundColor: AppColors.errorRed,
+            content: Text(
+              'You have left "${_group.name}".',
+              style: TextStyle(color: palette.onPrimary),
+            ),
+            backgroundColor: palette.error,
           ),
         );
       } else {
         if (result.dataOrNull != null) {
           setState(() => _group = result.dataOrNull!);
         }
-        final palette = AppPalette.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -187,8 +189,11 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result.failureOrNull?.message ?? 'Could not remove member'),
-          backgroundColor: AppColors.errorRed,
+          content: Text(
+            result.failureOrNull?.message ?? 'Could not remove member',
+            style: TextStyle(color: palette.onPrimary),
+          ),
+          backgroundColor: palette.error,
         ),
       );
     }
@@ -217,12 +222,12 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
 
     if (!mounted) return;
 
+    final palette = AppPalette.of(context);
     if (ok) {
       if (mounted) {
         // Refresh ExpenseProvider so the personal Expense list and Dashboard sync immediately
         unawaited(Provider.of<ExpenseProvider>(context, listen: false).fetchExpenses());
       }
-      final palette = AppPalette.of(context);
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -241,8 +246,11 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(deleteResult?.failureOrNull?.message ?? splitProvider.errorMessage ?? 'Could not delete group'),
-          backgroundColor: AppColors.errorRed,
+          content: Text(
+            deleteResult?.failureOrNull?.message ?? splitProvider.errorMessage ?? 'Could not delete group',
+            style: TextStyle(color: palette.onPrimary),
+          ),
+          backgroundColor: palette.error,
         ),
       );
     }
@@ -250,12 +258,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final sheetBg = isDark ? const Color(0xFF141E1C) : Colors.white;
-    final textColor = isDark ? Colors.white : AppColors.darkInk;
-    final containerBg = isDark ? const Color(0xFF1E2826) : AppColors.surfaceSubtle;
-    final borderColor = isDark ? const Color(0xFF2C3E38) : const Color(0xFFE2EAE5);
+    final palette = AppPalette.of(context);
 
     return Container(
       constraints: BoxConstraints(
@@ -268,7 +271,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
         bottom: MediaQuery.of(context).viewInsets.bottom + 20,
       ),
       decoration: BoxDecoration(
-        color: sheetBg,
+        color: palette.elevated,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: Column(
@@ -279,7 +282,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
             width: 44,
             height: 4,
             decoration: BoxDecoration(
-              color: isDark ? AppColors.darkBorder : AppColors.borderLight,
+              color: palette.borderStrong,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -301,7 +304,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                             style: GoogleFonts.outfit(
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
-                              color: textColor,
+                              color: palette.text,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -311,7 +314,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF1A3831) : AppColors.lightEmerald,
+                            color: palette.tealSoft,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -319,7 +322,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                             style: GoogleFonts.outfit(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: isDark ? const Color(0xFF68D391) : AppColors.deepEmerald,
+                              color: palette.primary,
                             ),
                           ),
                         ),
@@ -329,7 +332,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                       const SizedBox(height: 2),
                       Text(
                         _group.description,
-                        style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                        style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -339,7 +342,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
               ),
               IconButton(
                 tooltip: 'Close',
-                icon: const Icon(Icons.close_rounded, size: 22),
+                icon: Icon(Icons.close_rounded, size: 22, color: palette.secondary),
                 onPressed: () => Navigator.pop(context),
               ),
             ],
@@ -348,14 +351,15 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
 
           Expanded(
             child: ListView(
+              padding: EdgeInsets.zero,
               children: [
-                // 1. Group Invite Code Card
+                // 1. Group Invite Code Card (Gold rule 5)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
-                    color: containerBg,
+                    color: palette.inputFill,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: borderColor),
+                    border: Border.all(color: palette.goldBorder),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -365,7 +369,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                         children: [
                           Text(
                             'Group Invite Code',
-                            style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                            style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -374,7 +378,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 2,
-                              color: isDark ? const Color(0xFF68D391) : AppColors.deepEmerald,
+                              color: palette.goldText,
                             ),
                           ),
                         ],
@@ -384,7 +388,6 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                         onPressed: () {
                           Clipboard.setData(ClipboardData(text: _group.inviteCode));
                           HapticFeedback.lightImpact();
-                          final palette = AppPalette.of(context);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
@@ -401,7 +404,11 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                             ),
                           );
                         },
-                        icon: const Icon(Icons.copy_rounded, color: AppColors.deepEmerald, size: 20),
+                        icon: Icon(
+                          Icons.copy_rounded,
+                          color: palette.primary,
+                          size: 20,
+                        ),
                       ),
                     ],
                   ),
@@ -412,23 +419,27 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1A2624) : Colors.white,
+                    color: palette.card,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: borderColor),
+                    border: Border.all(color: palette.border),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.person_add_alt_1_rounded, size: 18, color: AppColors.deepEmerald),
+                          Icon(
+                            Icons.person_add_alt_1_rounded,
+                            size: 18,
+                            color: palette.primary,
+                          ),
                           const SizedBox(width: 8),
                           Text(
                             'Link Roommate to Group',
                             style: GoogleFonts.outfit(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,
-                              color: textColor,
+                              color: palette.text,
                             ),
                           ),
                         ],
@@ -440,45 +451,30 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                             child: TextField(
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
-                              style: GoogleFonts.outfit(fontSize: 13, color: textColor),
-                              decoration: InputDecoration(
+                              style: GoogleFonts.outfit(fontSize: 13, color: palette.text),
+                              decoration: const InputDecoration(
                                 hintText: 'roommate@gmail.com',
-                                hintStyle: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
-                                prefixIcon: const Icon(Icons.alternate_email_rounded, size: 16, color: AppColors.deepEmerald),
+                                prefixIcon: Icon(
+                                  Icons.alternate_email_rounded,
+                                  size: 16,
+                                ),
                                 isDense: true,
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                                filled: true,
-                                fillColor: containerBg,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                  borderSide: BorderSide(color: borderColor),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                  borderSide: BorderSide(color: borderColor),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                  borderSide: const BorderSide(color: AppColors.deepEmerald),
-                                ),
+                                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                               ),
                             ),
                           ),
                           const SizedBox(width: 8),
-                          ElevatedButton(
+                          FilledButton(
                             onPressed: _isAddingMember ? null : _handleAddMember,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.deepEmerald,
-                              foregroundColor: Colors.white,
+                            style: FilledButton.styleFrom(
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                              elevation: 0,
                             ),
                             child: _isAddingMember
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 14,
                                     height: 14,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: palette.onPrimary),
                                   )
                                 : Text(
                                     'Link',
@@ -491,13 +487,13 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                         const SizedBox(height: 6),
                         Text(
                           _memberError!,
-                          style: GoogleFonts.outfit(fontSize: 12, color: AppColors.errorRed),
+                          style: GoogleFonts.outfit(fontSize: 12, color: palette.error),
                         ),
                       ],
                       const SizedBox(height: 8),
                       Text(
                         'Precaution: Your roommate must already have a registered account with this email to link them.',
-                        style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                        style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
                       ),
                     ],
                   ),
@@ -513,7 +509,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                       style: GoogleFonts.outfit(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: textColor,
+                        color: palette.text,
                       ),
                     ),
                   ],
@@ -522,6 +518,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
 
                 // Members List View
                 ListView.separated(
+                  padding: EdgeInsets.zero,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: _group.members.length,
@@ -530,27 +527,26 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                     final m = _group.members[idx];
                     final isThisUser = m.userId == widget.currentUserId;
                     final isCreatorMember = m.userId == _group.createdBy;
+                    final isAdminRole = isCreatorMember || m.role.toLowerCase() == 'admin';
 
                     return Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
-                        color: containerBg,
+                        color: palette.card,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: borderColor),
+                        border: Border.all(color: palette.border),
                       ),
                       child: Row(
                         children: [
                           CircleAvatar(
                             radius: 17,
-                            backgroundColor: isThisUser
-                                ? AppColors.deepEmerald
-                                : AppColors.deepEmerald.withValues(alpha: 0.15),
+                            backgroundColor: palette.tealSoft,
                             child: Text(
                               m.name.isNotEmpty ? m.name[0].toUpperCase() : 'U',
                               style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13,
-                                color: isThisUser ? Colors.white : AppColors.deepEmerald,
+                                color: palette.primary,
                               ),
                             ),
                           ),
@@ -564,7 +560,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                                   style: GoogleFonts.outfit(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w700,
-                                    color: textColor,
+                                    color: palette.text,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -574,7 +570,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                                     m.email,
                                     style: GoogleFonts.outfit(
                                       fontSize: 12,
-                                      color: AppColors.textMuted,
+                                      color: palette.secondary,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -586,19 +582,16 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: isCreatorMember
-                                  ? (isDark ? const Color(0xFF1A3831) : AppColors.lightEmerald)
-                                  : (isDark ? Colors.black26 : Colors.grey[200]),
+                              color: isAdminRole ? palette.goldSoft : palette.tealSoft,
                               borderRadius: BorderRadius.circular(6),
+                              border: isAdminRole ? Border.all(color: palette.goldBorder) : null,
                             ),
                             child: Text(
                               isCreatorMember ? 'Creator' : m.role,
                               style: GoogleFonts.outfit(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: isCreatorMember
-                                    ? (isDark ? const Color(0xFF68D391) : AppColors.deepEmerald)
-                                    : AppColors.textMuted,
+                                color: isAdminRole ? palette.goldText : palette.primary,
                               ),
                             ),
                           ),
@@ -607,7 +600,7 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                           if (_isCreator && !isThisUser && !isCreatorMember) ...[
                             const SizedBox(width: 4),
                             IconButton(
-                              icon: const Icon(Icons.delete_outline_rounded, color: AppColors.errorRed, size: 20),
+                              icon: Icon(Icons.delete_outline_rounded, color: palette.error, size: 20),
                               tooltip: 'Remove member',
                               onPressed: () => _handleRemoveMember(m),
                             ),
@@ -615,14 +608,14 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                             const SizedBox(width: 4),
                             TextButton.icon(
                               onPressed: () => _handleRemoveMember(m),
-                              icon: const Icon(Icons.logout_rounded, size: 14, color: AppColors.errorRed),
+                              icon: Icon(Icons.logout_rounded, size: 14, color: palette.error),
                               label: Text(
                                 'Leave',
-                                style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.errorRed),
+                                style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.w700, color: palette.error),
                               ),
                               style: TextButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                minimumSize: Size.zero,
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                tapTargetSize: MaterialTapTargetSize.padded,
                               ),
                             ),
                           ],
@@ -637,11 +630,11 @@ class _GroupDetailsSheetState extends State<GroupDetailsSheet> {
                 if (_isCreator)
                   SizedBox(
                     width: double.infinity,
-                    height: 46,
+                    height: 48,
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.errorRed,
-                        side: const BorderSide(color: AppColors.errorRed),
+                        foregroundColor: palette.error,
+                        side: BorderSide(color: palette.error),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       icon: const Icon(Icons.delete_outline_rounded, size: 18),

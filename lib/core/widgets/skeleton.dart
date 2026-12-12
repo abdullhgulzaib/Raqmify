@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../theme/app_palette.dart';
+import 'raqmify_motion.dart';
 
 /// Base animated shimmer bone widget (no external packages, respects accessibility animations).
 class SkeletonBone extends StatefulWidget {
@@ -59,10 +61,10 @@ class _SkeletonBoneState extends State<SkeletonBone> with SingleTickerProviderSt
 
     final baseColor = isDark
         ? palette.card.withValues(alpha: 0.9)
-        : const Color(0xFFE5ECE8);
+        : palette.border;
     final highlightColor = isDark
         ? palette.borderStrong.withValues(alpha: 0.6)
-        : const Color(0xFFF7FAF9);
+        : palette.inputFill;
 
     if (disableAnimations) {
       return Container(
@@ -118,7 +120,7 @@ class SkeletonDashboardCard extends StatelessWidget {
         border: Border.all(color: palette.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+            color: palette.scrim.withValues(alpha: isDark ? 0.2 : 0.06),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -173,7 +175,7 @@ class SkeletonSplitSummaryCard extends StatelessWidget {
         border: Border.all(color: palette.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+            color: palette.scrim.withValues(alpha: isDark ? 0.2 : 0.06),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -220,7 +222,7 @@ class SkeletonExpenseTile extends StatelessWidget {
         border: Border.all(color: palette.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+            color: palette.scrim.withValues(alpha: isDark ? 0.2 : 0.06),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -288,7 +290,7 @@ class SkeletonGroupTile extends StatelessWidget {
         border: Border.all(color: palette.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+            color: palette.scrim.withValues(alpha: isDark ? 0.2 : 0.06),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -347,7 +349,7 @@ class SkeletonBalanceTile extends StatelessWidget {
         border: Border.all(color: palette.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+            color: palette.scrim.withValues(alpha: isDark ? 0.2 : 0.06),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -382,6 +384,100 @@ class SkeletonBalanceTile extends StatelessWidget {
               SkeletonBone(width: 110, height: 13, borderRadius: 4),
               SkeletonBone(width: 85, height: 28, borderRadius: 8),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact inline indicator shown in headers when refreshing cached or existing data (S5).
+class SyncStatusRow extends StatelessWidget {
+  const SyncStatusRow({super.key, this.label = 'Syncing'});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const RaqmifyLoader(size: 16),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: palette.secondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Calm gold-tinted offline banner shown when a network refresh fails over cached data (S5).
+class OfflineCacheBanner extends StatelessWidget {
+  const OfflineCacheBanner({
+    super.key,
+    required this.lastSyncedAt,
+    required this.onRetry,
+    required this.onDismiss,
+  });
+
+  final DateTime? lastSyncedAt;
+  final VoidCallback onRetry;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final timeStr = lastSyncedAt != null
+        ? DateFormat('hh:mm a').format(lastSyncedAt!)
+        : 'earlier';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: palette.goldSoft,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: palette.goldBorder),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.cloud_off_rounded, size: 18, color: palette.gold),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Showing saved data from $timeStr',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: palette.goldText,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: onRetry,
+            style: TextButton.styleFrom(
+              foregroundColor: palette.goldText,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              minimumSize: const Size(48, 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('Retry'),
+          ),
+          IconButton(
+            onPressed: onDismiss,
+            icon: Icon(Icons.close_rounded, size: 16, color: palette.goldText),
+            tooltip: 'Dismiss notice',
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: EdgeInsets.zero,
           ),
         ],
       ),

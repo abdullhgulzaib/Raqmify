@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'core/network/api_client.dart';
+import 'core/services/push_notification_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/app_error_boundary.dart';
 import 'providers/analytics_provider.dart';
@@ -18,6 +21,12 @@ final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Wake serverless backend early without blocking startup (S3)
+  unawaited(ApiClient().warmUp());
+
+  // Initialize Firebase Cloud Messaging & local notification channel without blocking UI
+  unawaited(PushNotificationService().initialize());
 
   // Stop google_fonts from downloading fonts at runtime (Q2)
   GoogleFonts.config.allowRuntimeFetching = false;

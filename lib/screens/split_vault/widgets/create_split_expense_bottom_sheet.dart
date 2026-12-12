@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/logic/money.dart';
 import '../../../core/logic/split_calculator.dart';
@@ -276,7 +275,6 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Add Roommate to Split',
           style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
@@ -286,7 +284,7 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
           autofocus: true,
           decoration: const InputDecoration(
             hintText: 'e.g. Usman, Hamza',
-            prefixIcon: Icon(Icons.person_add_rounded, color: AppColors.deepEmerald),
+            prefixIcon: Icon(Icons.person_add_rounded),
           ),
         ),
         actions: [
@@ -294,7 +292,11 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Cancel'),
           ),
-          ElevatedButton(
+          FilledButton(
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
             onPressed: () {
               final name = nameCtl.text.trim();
               if (name.isNotEmpty) {
@@ -436,19 +438,15 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = AppPalette.of(context);
     final splitProvider = Provider.of<SplitProvider>(context);
     final groups = splitProvider.groups;
     final total = _parseTotalAmount();
     final activeParticipants = _participants.where((p) => p.selected).toList();
 
-    final sheetBg = isDark ? const Color(0xFF141E1C) : Colors.white;
-    final textHeading = isDark ? Colors.white : AppColors.darkInk;
-    final inputBg = isDark ? const Color(0xFF1B2624) : AppColors.surfaceSubtle;
-
     return Container(
       decoration: BoxDecoration(
-        color: sheetBg,
+        color: palette.elevated,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
@@ -471,7 +469,7 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                     width: 44,
                     height: 5,
                     decoration: BoxDecoration(
-                      color: isDark ? AppColors.darkBorder : AppColors.borderLight,
+                      color: palette.borderStrong,
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
@@ -487,10 +485,10 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF1A3831) : AppColors.lightEmerald,
+                            color: palette.tealSoft,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.call_split_rounded, color: AppColors.deepEmerald, size: 22),
+                          child: Icon(Icons.call_split_rounded, color: palette.primary, size: 22),
                         ),
                         const SizedBox(width: 12),
                         Text(
@@ -498,14 +496,14 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                           style: GoogleFonts.outfit(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
-                            color: textHeading,
+                            color: palette.text,
                           ),
                         ),
                       ],
                     ),
                     IconButton(
                       tooltip: 'Close',
-                      icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                      icon: Icon(Icons.close_rounded, color: palette.secondary),
                       onPressed: () => Navigator.pop(context),
                     ),
                   ],
@@ -519,22 +517,21 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                     style: GoogleFonts.outfit(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: textHeading,
+                      color: palette.text,
                     ),
                   ),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<String>(
                     initialValue: _selectedGroupId,
-                    dropdownColor: isDark ? const Color(0xFF1B2624) : Colors.white,
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: inputBg,
-                      prefixIcon: const Icon(Icons.group_rounded, color: AppColors.deepEmerald, size: 20),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide.none,
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    dropdownColor: palette.elevated,
+                    style: GoogleFonts.outfit(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: palette.text,
+                    ),
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.group_rounded, size: 20),
+                      contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     ),
                     items: groups.map((g) {
                       return DropdownMenuItem(
@@ -544,7 +541,7 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                           style: GoogleFonts.outfit(
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
-                            color: textHeading,
+                            color: palette.text,
                           ),
                         ),
                       );
@@ -568,24 +565,17 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                   style: GoogleFonts.outfit(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: textHeading,
+                    color: palette.text,
                   ),
                 ),
                 const SizedBox(height: 6),
                 TextField(
                   controller: _titleController,
-                  style: TextStyle(color: textHeading),
-                  decoration: InputDecoration(
+                  style: TextStyle(color: palette.text),
+                  decoration: const InputDecoration(
                     hintText: 'e.g. Weekly Ration, Biryani, Electricity Bill',
-                    hintStyle: GoogleFonts.outfit(color: AppColors.textMuted, fontSize: 14),
-                    prefixIcon: const Icon(Icons.receipt_long_rounded, color: AppColors.deepEmerald, size: 20),
-                    filled: true,
-                    fillColor: inputBg,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    prefixIcon: Icon(Icons.receipt_long_rounded, size: 20),
+                    contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -596,7 +586,7 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                   style: GoogleFonts.outfit(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: textHeading,
+                    color: palette.text,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -610,23 +600,16 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                   style: GoogleFonts.outfit(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: isDark ? const Color(0xFF68D391) : AppColors.deepEmerald,
+                    color: palette.text,
                   ),
                   decoration: InputDecoration(
-                    prefixText: 'Rs  ',
+                    prefixText: 'Rs ',
                     prefixStyle: GoogleFonts.outfit(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: isDark ? const Color(0xFF68D391) : AppColors.deepEmerald,
+                      color: palette.secondary,
                     ),
                     hintText: '0',
-                    hintStyle: GoogleFonts.outfit(color: AppColors.textMuted, fontSize: 18),
-                    filled: true,
-                    fillColor: inputBg,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   ),
                 ),
@@ -638,17 +621,17 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                   style: GoogleFonts.outfit(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: textHeading,
+                    color: palette.text,
                   ),
                 ),
                 const SizedBox(height: 8),
                 ShaderMask(
                   shaderCallback: (Rect bounds) {
-                    return const LinearGradient(
+                    return LinearGradient(
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
-                      colors: [Colors.black, Colors.black, Colors.transparent],
-                      stops: [0.0, 0.90, 1.0],
+                      colors: [palette.text, palette.text, Colors.transparent],
+                      stops: const [0.0, 0.90, 1.0],
                     ).createShader(bounds);
                   },
                   blendMode: BlendMode.dstIn,
@@ -663,14 +646,18 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                           child: ChoiceChip(
                             materialTapTargetSize: MaterialTapTargetSize.padded,
                             label: Text(c),
+                            checkmarkColor: palette.onPrimary,
                             labelStyle: GoogleFonts.outfit(
                               fontSize: 12,
                               fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                              color: isSel ? Colors.white : (isDark ? Colors.white70 : AppColors.darkInk),
+                              color: isSel ? palette.onPrimary : palette.text,
                             ),
                             selected: isSel,
-                            selectedColor: AppColors.deepEmerald,
-                            backgroundColor: inputBg,
+                            selectedColor: palette.primary,
+                            backgroundColor: palette.card,
+                            side: BorderSide(
+                              color: isSel ? palette.primary : palette.border,
+                            ),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             onSelected: (val) {
                               if (val) setState(() => _selectedCategory = c);
@@ -689,7 +676,7 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                   style: GoogleFonts.outfit(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: textHeading,
+                    color: palette.text,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -708,19 +695,19 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                       style: GoogleFonts.outfit(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: textHeading,
+                        color: palette.text,
                       ),
                     ),
                     if (_selectedGroupId == null)
                       TextButton.icon(
                         onPressed: _showAddRoommateDialog,
-                        icon: const Icon(Icons.person_add_alt_1_rounded, size: 16, color: AppColors.deepEmerald),
+                        icon: Icon(Icons.person_add_alt_1_rounded, size: 16, color: palette.primary),
                         label: Text(
                           '+ Add Person',
                           style: GoogleFonts.outfit(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.deepEmerald,
+                            color: palette.primary,
                           ),
                         ),
                       ),
@@ -730,6 +717,7 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
 
                 // Participants List (Extracted Tile Widget)
                 ListView.separated(
+                  padding: EdgeInsets.zero,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: _participants.length,
@@ -781,20 +769,20 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                       final isRemaining = diff > 1.5;
 
                       final pillBg = isMatched
-                          ? AppColors.teal.withValues(alpha: 0.12)
+                          ? palette.tealSoft
                           : isRemaining
-                              ? const Color(0xFFFFF7ED)
-                              : const Color(0xFFFEF2F2);
+                              ? palette.goldSoft
+                              : palette.error.withValues(alpha: 0.14);
                       final pillBorder = isMatched
-                          ? AppColors.teal.withValues(alpha: 0.3)
+                          ? palette.primary.withValues(alpha: 0.35)
                           : isRemaining
-                              ? const Color(0xFFFDBA74)
-                              : const Color(0xFFFCA5A5);
+                              ? palette.goldBorder
+                              : palette.error.withValues(alpha: 0.35);
                       final pillColor = isMatched
-                          ? AppColors.deepEmerald
+                          ? palette.primary
                           : isRemaining
-                              ? const Color(0xFFC2410C)
-                              : const Color(0xFFB91C1C);
+                              ? palette.goldText
+                              : palette.error;
                       final pillIcon = isMatched
                           ? Icons.check_circle_outline_rounded
                           : isRemaining
@@ -843,7 +831,7 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                       _errorMessage!,
                       style: GoogleFonts.outfit(
                         fontSize: 12,
-                        color: AppColors.errorRed,
+                        color: palette.error,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -852,18 +840,11 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                 // Notes / Remarks (Optional)
                 TextField(
                   controller: _notesController,
-                  style: TextStyle(color: textHeading),
-                  decoration: InputDecoration(
+                  style: TextStyle(color: palette.text),
+                  decoration: const InputDecoration(
                     hintText: 'Add an optional note (e.g. Paid via Easypaisa)',
-                    hintStyle: GoogleFonts.outfit(color: AppColors.textMuted, fontSize: 13),
-                    prefixIcon: const Icon(Icons.notes_rounded, color: AppColors.textMuted, size: 18),
-                    filled: true,
-                    fillColor: inputBg,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    prefixIcon: Icon(Icons.notes_rounded, size: 18),
+                    contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -872,12 +853,9 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                 SizedBox(
                   width: double.infinity,
                   height: 52,
-                  child: ElevatedButton(
+                  child: FilledButton(
                     onPressed: _isSubmitting ? null : _submitSplit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.deepEmerald,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
+                    style: FilledButton.styleFrom(
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     child: _isSubmitting

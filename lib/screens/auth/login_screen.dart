@@ -1,10 +1,11 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../../core/constants/app_colors.dart';
 import '../../core/network/result.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/widgets/raqmify_action.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
@@ -63,8 +64,16 @@ class _LoginScreenState extends State<LoginScreen> {
       notifProvider.clearData();
       await notifProvider.setActiveUser(auth.currentUser?.id);
 
-      await expenseProvider.fetchExpenses();
-      await splitProvider.fetchGroupsAndData();
+      final uid = auth.currentUser?.id;
+      if (uid != null && uid.isNotEmpty) {
+        await Future.wait([
+          expenseProvider.loadFromCache(uid),
+          splitProvider.loadFromCache(uid),
+        ]);
+      }
+
+      unawaited(expenseProvider.fetchExpenses(userId: uid));
+      unawaited(splitProvider.fetchGroupsAndData(currentUserId: uid));
 
       if (!mounted) return;
       final destination = auth.hasPin
@@ -77,10 +86,14 @@ class _LoginScreenState extends State<LoginScreen> {
         (route) => false,
       );
     } else {
+      final palette = AppPalette.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result?.failureOrNull?.message ?? 'Login failed'),
-          backgroundColor: AppColors.errorRed,
+          content: Text(
+            result?.failureOrNull?.message ?? 'Login failed',
+            style: TextStyle(color: palette.onPrimary),
+          ),
+          backgroundColor: palette.error,
         ),
       );
     }
@@ -113,6 +126,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final auth = Provider.of<AuthProvider>(context);
     final canPop = Navigator.canPop(context);
+    final palette = AppPalette.of(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -121,7 +135,7 @@ class _LoginScreenState extends State<LoginScreen> {
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.offWhite,
+        backgroundColor: palette.background,
         body: LayoutBuilder(
           builder: (context, constraints) {
             final headerHeight = (constraints.maxHeight * 0.33).clamp(215.0, 268.0);
@@ -154,6 +168,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       onPressed: () => Navigator.maybePop(context),
                                       icon: const Icon(
                                         Icons.arrow_back_ios_new_rounded,
+                                        // brand-surface
                                         color: Colors.white,
                                         size: 20,
                                       ),
@@ -173,6 +188,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                           style: GoogleFonts.plusJakartaSans(
                                             fontSize: 24,
                                             fontWeight: FontWeight.w800,
+                                            // brand-surface
                                             color: Colors.white,
                                             letterSpacing: -0.5,
                                           ),
@@ -182,6 +198,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                           'Sign in to your Raqmify vault',
                                           style: GoogleFonts.inter(
                                             fontSize: 13.5,
+                                            // brand-surface
                                             color: Colors.white.withValues(alpha: 0.78),
                                           ),
                                         ),
@@ -206,19 +223,17 @@ class _LoginScreenState extends State<LoginScreen> {
                             style: GoogleFonts.outfit(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.darkInk,
+                              color: palette.secondary,
                             ),
                           ),
                           const SizedBox(height: 8),
                           TextField(
                             controller: _emailController,
                             keyboardType: TextInputType.emailAddress,
+                            style: TextStyle(color: palette.text),
                             decoration: const InputDecoration(
                               hintText: 'Enter your email',
-                              prefixIcon: Icon(
-                                Icons.email_outlined,
-                                color: AppColors.textMuted,
-                              ),
+                              prefixIcon: Icon(Icons.email_outlined),
                             ),
                           ),
                           const SizedBox(height: 18),
@@ -228,26 +243,23 @@ class _LoginScreenState extends State<LoginScreen> {
                             style: GoogleFonts.outfit(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.darkInk,
+                              color: palette.secondary,
                             ),
                           ),
                           const SizedBox(height: 8),
                           TextField(
                             controller: _passwordController,
                             obscureText: _obscurePassword,
+                            style: TextStyle(color: palette.text),
                             decoration: InputDecoration(
                               hintText: 'Enter your password',
-                              prefixIcon: const Icon(
-                                Icons.lock_outline,
-                                color: AppColors.textMuted,
-                              ),
+                              prefixIcon: const Icon(Icons.lock_outline),
                               suffixIcon: IconButton(
                                 tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                                 icon: Icon(
                                   _obscurePassword
                                       ? Icons.visibility_off_outlined
                                       : Icons.visibility_outlined,
-                                  color: AppColors.textMuted,
                                 ),
                                 onPressed: () => setState(
                                   () => _obscurePassword = !_obscurePassword,
@@ -262,16 +274,16 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: ElevatedButton(
                               onPressed: auth.isLoading ? null : _handleLogin,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF06342A),
-                                foregroundColor: Colors.white,
+                                backgroundColor: palette.primary,
+                                foregroundColor: palette.onPrimary,
                                 shape: const StadiumBorder(),
                               ),
                               child: auth.isLoading
-                                  ? const SizedBox(
+                                  ? SizedBox(
                                       height: 22,
                                       width: 22,
                                       child: CircularProgressIndicator(
-                                        color: Colors.white,
+                                        color: palette.onPrimary,
                                         strokeWidth: 2,
                                       ),
                                     )
@@ -290,12 +302,12 @@ class _LoginScreenState extends State<LoginScreen> {
                               height: 50,
                               child: OutlinedButton.icon(
                                 onPressed: _handleDemoLogin,
-                                icon: const Icon(Icons.bolt, color: AppColors.mutedGold),
+                                icon: Icon(Icons.bolt, color: palette.gold),
                                 label: const Text('Quick Demo Mode (Hostel Room 304)'),
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: AppColors.deepEmerald,
-                                  side: const BorderSide(
-                                    color: AppColors.mutedGold,
+                                  foregroundColor: palette.goldText,
+                                  side: BorderSide(
+                                    color: palette.goldBorder,
                                     width: 1.2,
                                   ),
                                   shape: const StadiumBorder(),
@@ -310,7 +322,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             children: [
                               Text(
                                 "Don't have an account? ",
-                                style: GoogleFonts.outfit(color: AppColors.textMuted),
+                                style: GoogleFonts.outfit(color: palette.secondary),
                               ),
                               GestureDetector(
                                 onTap: () {
@@ -324,9 +336,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                 child: Text(
                                   'Create Account',
                                   style: GoogleFonts.outfit(
-                                    color: AppColors.deepEmerald,
+                                    color: palette.primary,
                                     fontWeight: FontWeight.w700,
                                     decoration: TextDecoration.underline,
+                                    decorationColor: palette.primary,
                                   ),
                                 ),
                               ),

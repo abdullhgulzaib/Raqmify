@@ -4,9 +4,21 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_icons.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/raqmify_motion.dart';
 import '../../auth/widgets/security_verification_modal.dart';
 import 'count_up_currency_text.dart';
+
+const Color _heroInk = Colors.white; // brand-surface
+const Color _heroInk90 = Color(0xE6FFFFFF); // brand-surface
+const Color _heroInk85 = Color(0xD9FFFFFF); // brand-surface
+const Color _heroInk75 = Color(0xBFFFFFFF); // brand-surface
+const Color _heroPillBg = Color(0x1FFFFFFF); // brand-surface
+const Color _heroPillBorder = Color(0x26FFFFFF); // brand-surface
+const Color _heroBtnBg = Color(0x2EFFFFFF); // brand-surface
+const Color _heroBtnBorder = Color(0x33FFFFFF); // brand-surface
+const Color _heroTrendTeal = AppColors.teal; // brand-surface
+const Color _heroShadow = AppColors.deepEmerald; // brand-surface
 
 class DashboardBalanceCard extends StatelessWidget {
   final double monthTotal;
@@ -30,14 +42,16 @@ class DashboardBalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        gradient: AppColors.emeraldGradient,
+        gradient: AppColors.emeraldGradient, // brand-surface
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: AppColors.deepEmerald.withValues(alpha: 0.35),
+            color: _heroShadow.withValues(alpha: 0.35),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),
@@ -57,7 +71,7 @@ class DashboardBalanceCard extends StatelessWidget {
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1.1,
-                  color: Colors.white.withValues(alpha: 0.75),
+                  color: _heroInk75,
                 ),
               ),
               IconButton(
@@ -69,12 +83,12 @@ class DashboardBalanceCard extends StatelessWidget {
                   children: [
                     RaqmifyPrivacyMark(
                       revealed: !isPrivacyMasked,
-                      size: 24,
+                      size: 28,
                     ),
                     const SizedBox(width: 6),
                     Icon(
                       isPrivacyMasked ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-                      color: Colors.white.withValues(alpha: 0.85),
+                      color: isPrivacyMasked ? palette.gold : _heroInk85,
                       size: 20,
                     ),
                   ],
@@ -107,7 +121,7 @@ class DashboardBalanceCard extends StatelessWidget {
             style: GoogleFonts.outfit(
               fontSize: 34,
               fontWeight: FontWeight.w800,
-              color: Colors.white,
+              color: _heroInk,
               letterSpacing: -0.5,
             ),
           ),
@@ -117,14 +131,14 @@ class DashboardBalanceCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12),
+              color: _heroPillBg,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+              border: Border.all(color: _heroPillBorder),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(AppIcons.trendUp, size: 14, color: AppColors.teal),
+                const Icon(AppIcons.trendUp, size: 14, color: _heroTrendTeal),
                 const SizedBox(width: 6),
                 CountUpCurrencyText(
                   amount: dynamicDailyAvg,
@@ -133,7 +147,7 @@ class DashboardBalanceCard extends StatelessWidget {
                   style: GoogleFonts.outfit(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w500,
-                    color: Colors.white.withValues(alpha: 0.9),
+                    color: _heroInk90,
                   ),
                 ),
               ],
@@ -185,14 +199,14 @@ class DashboardBalanceCard extends StatelessWidget {
       child: Container(
         height: 48, // U2
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.18),
+          color: _heroBtnBg,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+          border: Border.all(color: _heroBtnBorder),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 16, color: Colors.white),
+            Icon(icon, size: 16, color: _heroInk),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
@@ -202,7 +216,7 @@ class DashboardBalanceCard extends StatelessWidget {
                 style: GoogleFonts.outfit(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white,
+                  color: _heroInk,
                 ),
               ),
             ),

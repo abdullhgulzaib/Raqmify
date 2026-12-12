@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../../core/constants/app_colors.dart';
 import '../../core/services/biometric_service.dart';
 import '../../core/theme/app_palette.dart';
 import '../../providers/auth_provider.dart';
@@ -212,6 +211,7 @@ class _SetupPinScreenState extends State<SetupPinScreen>
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
+                              // brand-surface
                               color: Colors.white,
                               letterSpacing: -0.4,
                             ),
@@ -224,6 +224,7 @@ class _SetupPinScreenState extends State<SetupPinScreen>
                             textAlign: TextAlign.center,
                             style: GoogleFonts.inter(
                               fontSize: 13,
+                              // brand-surface
                               color: Colors.white.withValues(alpha: 0.82),
                               height: 1.35,
                             ),
@@ -243,7 +244,7 @@ class _SetupPinScreenState extends State<SetupPinScreen>
                         border: Border.all(color: palette.border),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.05),
+                            color: palette.scrim.withValues(alpha: 0.08),
                             blurRadius: 10,
                             offset: const Offset(0, 3),
                           ),
@@ -282,16 +283,16 @@ class _SetupPinScreenState extends State<SetupPinScreen>
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: _hasError
-                                  ? AppColors.errorRed
+                                  ? palette.error
                                   : isFilled
-                                      ? AppColors.deepEmerald
+                                      ? palette.primary
                                       : Colors.transparent,
                               border: Border.all(
                                 color: _hasError
-                                    ? AppColors.errorRed
+                                    ? palette.error
                                     : isFilled
-                                        ? AppColors.deepEmerald
-                                        : AppColors.borderLight,
+                                        ? palette.primary
+                                        : palette.borderStrong,
                                 width: 2.2,
                               ),
                             ),
@@ -308,7 +309,7 @@ class _SetupPinScreenState extends State<SetupPinScreen>
                         style: GoogleFonts.inter(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.errorRed,
+                          color: palette.error,
                         ),
                       ),
                     ],
@@ -452,7 +453,7 @@ class _SetupPinScreenState extends State<SetupPinScreen>
           border: Border.all(color: palette.border),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
+              color: palette.scrim.withValues(alpha: 0.06),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),

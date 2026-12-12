@@ -9,6 +9,13 @@ import 'auth/setup_pin_screen.dart';
 import 'auth/welcome_screen.dart';
 import 'auth/widgets/emerald_wave_header.dart';
 
+const Color _splashGradTop = Color(0xFF03241D); // brand-surface
+const Color _splashGradMid = Color(0xFF083C31); // brand-surface
+const Color _splashGradBot = Color(0xFF052820); // brand-surface
+const Color _splashTeal = AppColors.teal; // brand-surface
+const Color _splashGold = AppColors.mutedGold; // brand-surface
+const Color _splashWhite = Colors.white; // brand-surface
+
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -41,7 +48,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     _progressController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1850),
+      duration: const Duration(milliseconds: 1100),
     );
 
     _logoController.forward();
@@ -51,11 +58,11 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _navigateToNext() async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    if (!authProvider.isInitialized) {
-      await authProvider.init();
-    }
-
-    await Future.delayed(const Duration(milliseconds: 1500));
+    final initFuture = authProvider.isInitialized ? Future<void>.value() : authProvider.init();
+    await Future.wait([
+      Future<void>.delayed(const Duration(milliseconds: 1100)),
+      initFuture,
+    ]);
     if (!mounted) return;
 
     final Widget destination;
@@ -73,7 +80,7 @@ class _SplashScreenState extends State<SplashScreen>
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 420),
+        transitionDuration: const Duration(milliseconds: 300),
         pageBuilder: (_, _, _) => destination,
         transitionsBuilder: (_, animation, _, child) {
           return FadeTransition(
@@ -109,9 +116,9 @@ class _SplashScreenState extends State<SplashScreen>
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Color(0xFF03241D),
-                Color(0xFF083C31),
-                Color(0xFF052820),
+                _splashGradTop,
+                _splashGradMid,
+                _splashGradBot,
               ],
             ),
           ),
@@ -126,8 +133,8 @@ class _SplashScreenState extends State<SplashScreen>
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
                       colors: [
-                        AppColors.teal.withValues(alpha: 0.16),
-                        AppColors.teal.withValues(alpha: 0.0),
+                        _splashTeal.withValues(alpha: 0.16),
+                        _splashTeal.withValues(alpha: 0.0),
                       ],
                     ),
                   ),
@@ -160,7 +167,7 @@ class _SplashScreenState extends State<SplashScreen>
                                     style: GoogleFonts.plusJakartaSans(
                                       fontSize: 34,
                                       fontWeight: FontWeight.w800,
-                                      color: Colors.white,
+                                      color: _splashWhite,
                                       letterSpacing: -0.9,
                                     ),
                                   ),
@@ -171,7 +178,7 @@ class _SplashScreenState extends State<SplashScreen>
                                     style: GoogleFonts.inter(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w500,
-                                      color: Colors.white.withValues(alpha: 0.72),
+                                      color: _splashWhite.withValues(alpha: 0.72),
                                       letterSpacing: 0.2,
                                     ),
                                   ),
@@ -204,7 +211,7 @@ class _SplashScreenState extends State<SplashScreen>
                                           child: Stack(
                                             children: [
                                               Container(
-                                                color: Colors.white.withValues(alpha: 0.12),
+                                                color: _splashWhite.withValues(alpha: 0.12),
                                               ),
                                               FractionallySizedBox(
                                                 widthFactor: t.clamp(0.08, 1.0),
@@ -212,8 +219,8 @@ class _SplashScreenState extends State<SplashScreen>
                                                   decoration: const BoxDecoration(
                                                     gradient: LinearGradient(
                                                       colors: [
-                                                        AppColors.teal,
-                                                        AppColors.mutedGold,
+                                                        _splashTeal,
+                                                        _splashGold,
                                                       ],
                                                     ),
                                                   ),
@@ -232,7 +239,7 @@ class _SplashScreenState extends State<SplashScreen>
                                     style: GoogleFonts.inter(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w500,
-                                      color: Colors.white.withValues(alpha: 0.56),
+                                      color: _splashWhite.withValues(alpha: 0.56),
                                     ),
                                   ),
                                 ],

@@ -9,6 +9,10 @@ import 'package:flutter/material.dart';
 
 const List<double> _kFinal = [0.44, 0.72, 1.0];
 
+const Color _riseTeal = Color(0xFF16C79A); // brand-surface
+const Color _riseGold = Color(0xFFD4AF6B); // brand-surface
+const Color _riseBadgeCheckInk = Colors.white; // brand-surface
+
 double _lerp(double a, double b, double t) => a + (b - a) * t;
 double _seg(double t, double start, double len) =>
     ((t - start) / len).clamp(0.0, 1.0).toDouble();
@@ -21,8 +25,8 @@ class _BarsPainter extends CustomPainter {
     this.badge = 0.0,
   });
 
-  static const Color _color = Color(0xFF16C79A);
-  static const Color _accent = Color(0xFFD4AF6B);
+  static const Color _color = _riseTeal;
+  static const Color _accent = _riseGold;
 
   final List<double> heights;
   final double dim, ring, badge;
@@ -88,7 +92,7 @@ class _BarsPainter extends CustomPainter {
           ..strokeWidth = s.width * 0.026
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round
-          ..color = Colors.white,
+          ..color = _riseBadgeCheckInk,
       );
     }
   }
@@ -238,7 +242,7 @@ class RaqmifyPrivacyMark extends StatelessWidget {
         builder: (context, v, _) {
           final hs = [
             for (var i = 0; i < 3; i++)
-              _lerp(0.16, _kFinal[i], _seg(v, i * 0.15, 0.7))
+              _lerp(0.32, _kFinal[i], _seg(v, i * 0.15, 0.7))
           ];
           return SizedBox(
             width: size,

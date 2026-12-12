@@ -93,30 +93,39 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final Color statusColor;
+    final Color bgColor;
+    final Color borderColor;
+    final Color fgColor;
     final IconData iconData;
     final String defaultText;
 
     switch (type) {
       case StatusChipType.unpaid:
-        statusColor = palette.secondary;
+        bgColor = palette.goldSoft;
+        borderColor = palette.goldBorder;
+        fgColor = palette.goldText;
         iconData = Icons.schedule_rounded;
         defaultText = 'Unpaid';
         break;
       case StatusChipType.underReview:
-        statusColor = palette.warning;
+        bgColor = palette.goldSoft;
+        borderColor = palette.goldBorder;
+        fgColor = palette.goldText;
         iconData = Icons.hourglass_top_rounded;
         defaultText = 'Under review';
         break;
       case StatusChipType.verified:
-        statusColor = palette.success;
+        bgColor = palette.tealSoft;
+        borderColor = palette.primary.withValues(alpha: 0.30);
+        fgColor = palette.primary;
         iconData = Icons.check_circle_outline_rounded;
         defaultText = 'Verified';
         break;
       case StatusChipType.rejected:
-        statusColor = palette.error;
+        bgColor = palette.error.withValues(alpha: 0.14);
+        borderColor = palette.error.withValues(alpha: 0.30);
+        fgColor = palette.error;
         iconData = Icons.cancel_outlined;
         defaultText = 'Rejected';
         break;
@@ -133,10 +142,10 @@ class StatusChip extends StatelessWidget {
           vertical: compact ? 2 : 4,
         ),
         decoration: BoxDecoration(
-          color: statusColor.withValues(alpha: isDark ? 0.18 : 0.12),
+          color: bgColor,
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: statusColor.withValues(alpha: isDark ? 0.35 : 0.25),
+            color: borderColor,
             width: 1,
           ),
         ),
@@ -147,7 +156,7 @@ class StatusChip extends StatelessWidget {
             Icon(
               iconData,
               size: compact ? 11 : 13,
-              color: statusColor,
+              color: fgColor,
             ),
             SizedBox(width: compact ? 3 : 5),
             Text(
@@ -155,7 +164,7 @@ class StatusChip extends StatelessWidget {
               style: GoogleFonts.outfit(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: statusColor,
+                color: fgColor,
                 height: 1.1,
               ),
             ),

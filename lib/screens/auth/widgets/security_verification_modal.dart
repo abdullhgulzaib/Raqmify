@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_icons.dart';
 import '../../../core/services/biometric_service.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../providers/auth_provider.dart';
 import '../setup_pin_screen.dart';
 
@@ -184,12 +184,11 @@ class _SecurityVerificationModalState extends State<SecurityVerificationModal> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final palette = AppPalette.of(context);
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkCard : AppColors.offWhite,
+        color: palette.elevated,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
@@ -201,7 +200,7 @@ class _SecurityVerificationModalState extends State<SecurityVerificationModal> {
             width: 44,
             height: 4,
             decoration: BoxDecoration(
-              color: isDark ? AppColors.darkBorder : AppColors.borderLight,
+              color: palette.borderStrong,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -213,7 +212,7 @@ class _SecurityVerificationModalState extends State<SecurityVerificationModal> {
             style: GoogleFonts.outfit(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: isDark ? Colors.white : AppColors.darkInk,
+              color: palette.text,
             ),
           ),
           const SizedBox(height: 4),
@@ -222,7 +221,7 @@ class _SecurityVerificationModalState extends State<SecurityVerificationModal> {
             textAlign: TextAlign.center,
             style: GoogleFonts.outfit(
               fontSize: 13,
-              color: _hasError ? AppColors.errorRed : (isDark ? Colors.grey[400] : AppColors.textMuted),
+              color: _hasError ? palette.error : palette.secondary,
               fontWeight: _hasError ? FontWeight.w600 : FontWeight.normal,
             ),
           ),
@@ -240,16 +239,16 @@ class _SecurityVerificationModalState extends State<SecurityVerificationModal> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: _hasError
-                      ? AppColors.errorRed
+                      ? palette.error
                       : isFilled
-                          ? (isDark ? AppColors.teal : AppColors.deepEmerald)
+                          ? palette.primary
                           : Colors.transparent,
                   border: Border.all(
                     color: _hasError
-                        ? AppColors.errorRed
+                        ? palette.error
                         : isFilled
-                            ? (isDark ? AppColors.teal : AppColors.deepEmerald)
-                            : (isDark ? AppColors.darkBorder : AppColors.borderLight),
+                            ? palette.primary
+                            : palette.borderStrong,
                     width: 2,
                   ),
                 ),
@@ -259,28 +258,28 @@ class _SecurityVerificationModalState extends State<SecurityVerificationModal> {
           const SizedBox(height: 24),
 
           // Keypad
-          _buildCompactKeypad(isDark),
+          _buildCompactKeypad(palette),
         ],
       ),
     );
   }
 
-  Widget _buildCompactKeypad(bool isDark) {
+  Widget _buildCompactKeypad(AppPalette palette) {
     return Column(
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [_buildKey('1', isDark), _buildKey('2', isDark), _buildKey('3', isDark)],
+          children: [_buildKey('1', palette), _buildKey('2', palette), _buildKey('3', palette)],
         ),
         const SizedBox(height: 12),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [_buildKey('4', isDark), _buildKey('5', isDark), _buildKey('6', isDark)],
+          children: [_buildKey('4', palette), _buildKey('5', palette), _buildKey('6', palette)],
         ),
         const SizedBox(height: 12),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [_buildKey('7', isDark), _buildKey('8', isDark), _buildKey('9', isDark)],
+          children: [_buildKey('7', palette), _buildKey('8', palette), _buildKey('9', palette)],
         ),
         const SizedBox(height: 12),
         Row(
@@ -288,13 +287,13 @@ class _SecurityVerificationModalState extends State<SecurityVerificationModal> {
           children: [
             _buildIconButton(
               icon: AppIcons.fingerprint,
-              color: isDark ? AppColors.teal : AppColors.deepEmerald,
+              color: palette.primary,
               onTap: _checkLockoutAndPromptBiometric,
             ),
-            _buildKey('0', isDark),
+            _buildKey('0', palette),
             _buildIconButton(
               icon: Icons.backspace_outlined,
-              color: isDark ? Colors.white70 : AppColors.darkInk,
+              color: palette.secondary,
               onTap: _onDeleteTapped,
             ),
           ],
@@ -303,7 +302,7 @@ class _SecurityVerificationModalState extends State<SecurityVerificationModal> {
     );
   }
 
-  Widget _buildKey(String digit, bool isDark) {
+  Widget _buildKey(String digit, AppPalette palette) {
     return InkWell(
       onTap: () => _onDigitTapped(digit),
       borderRadius: BorderRadius.circular(35),
@@ -312,9 +311,9 @@ class _SecurityVerificationModalState extends State<SecurityVerificationModal> {
         height: 64,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: isDark ? AppColors.darkSurface : Colors.white,
+          color: palette.card,
           border: Border.all(
-            color: isDark ? AppColors.darkBorder : AppColors.borderLight,
+            color: palette.border,
             width: 1,
           ),
         ),
@@ -324,7 +323,7 @@ class _SecurityVerificationModalState extends State<SecurityVerificationModal> {
             style: GoogleFonts.outfit(
               fontSize: 22,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white : AppColors.darkInk,
+              color: palette.text,
             ),
           ),
         ),

@@ -11,6 +11,28 @@ import 'package:flutter/services.dart';
 /// Add this much bottom padding to scrollables so the last item is never hidden.
 const double kGlassNavInset = 100;
 
+const Color _emeraldGlassTint = Color(0xE00B3D34); // brand-surface
+const Color _emeraldGlassSolid = Color(0xFF0B3D34); // brand-surface
+const Color _emeraldGlassBorder = Color(0x4016C79A); // brand-surface
+const Color _emeraldGlassActive = Color(0xFF5EE6BE); // brand-surface
+const Color _emeraldGlassInactive = Color(0xFFC9D8D2); // brand-surface
+
+const Color _neutralDarkTint = Color(0xB3101817); // brand-surface
+const Color _neutralLightTint = Color(0xB3FFFFFF); // brand-surface
+const Color _neutralDarkSolid = Color(0xFF15221E); // brand-surface
+const Color _neutralLightSolid = Colors.white; // brand-surface
+const Color _neutralDarkBorder = Color(0x33FFFFFF); // brand-surface
+const Color _neutralLightBorder = Color(0x99FFFFFF); // brand-surface
+const Color _neutralDarkActive = Color(0xFF16C79A); // brand-surface
+const Color _neutralLightActive = Color(0xFF0B3D34); // brand-surface
+const Color _neutralDarkInactive = Color(0xFFA6B5AE); // brand-surface
+const Color _neutralLightInactive = Color(0xFF61716D); // brand-surface
+
+const Color _glassShadowColor = Colors.black; // brand-surface
+const Color _tooltipBg = Color(0xFF0B3D34); // brand-surface
+const Color _tooltipBorder = Color(0x5516C79A); // brand-surface
+const Color _tooltipTextColor = Colors.white; // brand-surface
+
 enum GlassNavStyle { emerald, neutral }
 
 class GlassNavItem {
@@ -54,17 +76,17 @@ class GlassNavBar extends StatelessWidget {
     final Color active;
     final Color inactive;
     if (emerald) {
-      tint = const Color(0xE00B3D34); // deep emerald, about 88% opaque
-      solid = const Color(0xFF0B3D34);
-      border = const Color(0x4016C79A);
-      active = const Color(0xFF5EE6BE);
-      inactive = const Color(0xFFC9D8D2);
+      tint = _emeraldGlassTint;
+      solid = _emeraldGlassSolid;
+      border = _emeraldGlassBorder;
+      active = _emeraldGlassActive;
+      inactive = _emeraldGlassInactive;
     } else {
-      tint = dark ? const Color(0xB3101817) : const Color(0xB3FFFFFF);
-      solid = dark ? const Color(0xFF15221E) : Colors.white;
-      border = dark ? const Color(0x33FFFFFF) : const Color(0x99FFFFFF);
-      active = dark ? const Color(0xFF16C79A) : const Color(0xFF0B3D34);
-      inactive = dark ? const Color(0xFFA6B5AE) : const Color(0xFF61716D);
+      tint = dark ? _neutralDarkTint : _neutralLightTint;
+      solid = dark ? _neutralDarkSolid : _neutralLightSolid;
+      border = dark ? _neutralDarkBorder : _neutralLightBorder;
+      active = dark ? _neutralDarkActive : _neutralLightActive;
+      inactive = dark ? _neutralDarkInactive : _neutralLightInactive;
     }
 
     final bar = Container(
@@ -106,7 +128,7 @@ class GlassNavBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(28),
             boxShadow: [
               BoxShadow(
-                  color: Colors.black.withAlpha(dark || emerald ? 70 : 18),
+                  color: _glassShadowColor.withAlpha(dark || emerald ? 70 : 18),
                   blurRadius: 24,
                   offset: const Offset(0, 8)),
             ],
@@ -153,19 +175,19 @@ class _NavButton extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 16),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: const Color(0xFF0B3D34),
+          color: _tooltipBg,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0x5516C79A)),
+          border: Border.all(color: _tooltipBorder),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withAlpha(60),
+              color: _glassShadowColor.withAlpha(60),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
           ],
         ),
         textStyle: const TextStyle(
-          color: Colors.white,
+          color: _tooltipTextColor,
           fontSize: 12.5,
           fontWeight: FontWeight.w600,
         ),

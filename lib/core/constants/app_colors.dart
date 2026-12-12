@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+/// Legacy. Use AppPalette.of(context).
 /// Raqmify Brand Identity & Palette (As per formal Project Proposal)
 class AppColors {
   // Brand Anchors
@@ -21,9 +22,9 @@ class AppColors {
   static const Color lightEmerald = Color(0xFFE8F5F2);
 
   // Dark Mode Surfaces
-  static const Color darkSurface = Color(0xFF101817);
-  static const Color darkCard = Color(0xFF182220);
-  static const Color darkBorder = Color(0xFF263330);
+  static const Color darkSurface = Color(0xFF171F1D);
+  static const Color darkCard = Color(0xFF202B27);
+  static const Color darkBorder = Color(0xFF35443D);
 
   // Semantic Status Colors
   static const Color successGreen = Color(0xFF10B981);

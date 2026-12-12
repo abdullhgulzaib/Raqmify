@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_icons.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/currency_formatter.dart';
@@ -107,12 +106,13 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
 
     // (c) Fallback: Copy message action
     if (!opened && mounted) {
+      final palette = AppPalette.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Could not open WhatsApp.'),
           action: SnackBarAction(
             label: 'Copy message',
-            textColor: Colors.white,
+            textColor: palette.primary,
             onPressed: () {
               Clipboard.setData(ClipboardData(text: message));
               ScaffoldMessenger.of(context).showSnackBar(
@@ -128,7 +128,6 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final palette = AppPalette.of(context);
     final splitProvider = widget.splitProvider;
     final currentUserId = widget.currentUserId;
@@ -154,12 +153,18 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
       onRefresh: () => splitProvider.fetchGroupsAndData(currentUserId: currentUserId),
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(20, 16, 20, kContentBottomInset + MediaQuery.of(context).padding.bottom),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          16,
+          20,
+          kContentBottomInset + 40 + MediaQuery.of(context).padding.bottom,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 4 Analytics Stat Cards
             GridView.count(
+              padding: EdgeInsets.zero,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               crossAxisCount: 2,
@@ -208,10 +213,10 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF2A2215) : const Color(0xFFFFFBEB),
+                  color: palette.goldSoft,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: AppColors.pendingOrange.withValues(alpha: 0.4),
+                    color: palette.goldBorder,
                   ),
                 ),
                 child: Column(
@@ -219,7 +224,7 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.pending_actions_rounded, color: AppColors.pendingOrange, size: 20),
+                        Icon(Icons.pending_actions_rounded, color: palette.gold, size: 20),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -227,7 +232,7 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
                             style: GoogleFonts.outfit(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: palette.text,
+                              color: palette.goldText,
                             ),
                           ),
                         ),
@@ -259,10 +264,8 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
                                 ],
                               ),
                             ),
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: palette.primary,
-                                foregroundColor: palette.onPrimary,
+                            FilledButton(
+                              style: FilledButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               ),
@@ -288,7 +291,11 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
             // Simplified Net Balances Header
             Row(
               children: [
-                const Icon(Icons.balance_rounded, color: AppColors.deepEmerald, size: 20),
+                Icon(
+                  Icons.balance_rounded,
+                  color: palette.primary,
+                  size: 20,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -296,7 +303,7 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
                     style: GoogleFonts.outfit(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: isDark ? Colors.white : AppColors.darkInk,
+                      color: palette.text,
                     ),
                   ),
                 ),
@@ -351,6 +358,7 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
               )
             else
               ListView.separated(
+                padding: EdgeInsets.zero,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: userNetDebts.length,
@@ -360,10 +368,10 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
                   final isDebtor = net.fromUserId == currentUserId;
                   final isCreditor = net.toUserId == currentUserId;
 
-                  final cardBg = palette.card;
+                  final cardBg = isDebtor ? palette.goldSoft : palette.card;
                   final cardBorder = Border.all(
                     color: isDebtor
-                        ? palette.gold
+                        ? palette.goldBorder
                         : (isCreditor
                             ? palette.primary
                             : palette.border),
@@ -383,20 +391,14 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
                           children: [
                             CircleAvatar(
                               radius: 18,
-                              backgroundColor: isDebtor
-                                  ? palette.gold.withValues(alpha: 0.15)
-                                  : (isCreditor
-                                      ? palette.primary.withValues(alpha: 0.15)
-                                      : palette.border),
+                              backgroundColor: palette.tealSoft,
                               child: Text(
                                 (isDebtor ? net.toUser : net.fromUser).isNotEmpty
                                     ? (isDebtor ? net.toUser : net.fromUser)[0].toUpperCase()
                                     : '?',
                                 style: GoogleFonts.outfit(
                                   fontWeight: FontWeight.w700,
-                                  color: isDebtor
-                                      ? palette.goldText
-                                      : (isCreditor ? palette.primary : palette.text),
+                                  color: palette.primary,
                                 ),
                               ),
                             ),
@@ -461,125 +463,128 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
                           const SizedBox(height: 10),
                           const Divider(height: 1),
                           const SizedBox(height: 8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              // Debtor Actions
-                              if (isDebtor) ...[
-                                if (net.hasPendingSettlement)
-                                  StatusChip.underReview(
-                                    label: 'Waiting for ${net.toUser} to verify',
-                                  )
-                                else
-                                  ElevatedButton.icon(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: palette.primary,
-                                      foregroundColor: palette.onPrimary,
-                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                    ),
-                                    onPressed: () {
-                                      SettlementProofModal.showSubmitNetSettlementProof(
-                                        context: context,
-                                        toUserId: net.toUserId,
-                                        creditorName: net.toUser,
-                                        amount: net.amount,
-                                        currentUserId: currentUserId,
-                                      );
-                                    },
-                                    icon: Icon(AppIcons.receipt, size: 15, color: palette.onPrimary),
-                                    label: Text(
-                                      'Settle Balance',
-                                      style: GoogleFonts.outfit(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: palette.onPrimary,
+                          SizedBox(
+                            width: double.infinity,
+                            child: Wrap(
+                              alignment: WrapAlignment.end,
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                // Debtor Actions
+                                if (isDebtor) ...[
+                                  if (net.hasPendingSettlement)
+                                    StatusChip.underReview(
+                                      label: 'Waiting for ${net.toUser} to verify',
+                                    )
+                                  else
+                                    FilledButton.icon(
+                                      style: FilledButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                       ),
-                                    ),
-                                  ),
-                              ],
-
-                              // Creditor Actions (Review & WhatsApp Reminder strictly for creditor)
-                              if (isCreditor) ...[
-                                if (net.hasPendingSettlement) ...[
-                                  ElevatedButton.icon(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: palette.primary,
-                                      foregroundColor: palette.onPrimary,
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                    ),
-                                    onPressed: () {
-                                      final pendingItem = pendingSettlementsToVerify
-                                          .where((s) => s.fromUser == net.fromUserId)
-                                          .firstOrNull;
-                                      if (pendingItem != null) {
-                                        SettlementProofModal.showReviewNetSettlement(
+                                      onPressed: () {
+                                        SettlementProofModal.showSubmitNetSettlementProof(
                                           context: context,
-                                          settlement: pendingItem,
+                                          toUserId: net.toUserId,
+                                          creditorName: net.toUser,
+                                          amount: net.amount,
                                           currentUserId: currentUserId,
                                         );
-                                      } else if (net.pendingSettlementId != null) {
-                                        final matched = splitProvider.settlements
-                                            .where((s) => s.id == net.pendingSettlementId)
+                                      },
+                                      icon: const Icon(AppIcons.receipt, size: 15),
+                                      label: Text(
+                                        'Settle Balance',
+                                        style: GoogleFonts.outfit(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+
+                                // Creditor Actions (Review & WhatsApp Reminder strictly for creditor)
+                                if (isCreditor) ...[
+                                  if (net.hasPendingSettlement)
+                                    FilledButton.icon(
+                                      style: FilledButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                      ),
+                                      onPressed: () {
+                                        final pendingItem = pendingSettlementsToVerify
+                                            .where((s) => s.fromUser == net.fromUserId)
                                             .firstOrNull;
-                                        if (matched != null) {
+                                        if (pendingItem != null) {
                                           SettlementProofModal.showReviewNetSettlement(
                                             context: context,
-                                            settlement: matched,
+                                            settlement: pendingItem,
                                             currentUserId: currentUserId,
                                           );
+                                        } else if (net.pendingSettlementId != null) {
+                                          final matched = splitProvider.settlements
+                                              .where((s) => s.id == net.pendingSettlementId)
+                                              .firstOrNull;
+                                          if (matched != null) {
+                                            SettlementProofModal.showReviewNetSettlement(
+                                              context: context,
+                                              settlement: matched,
+                                              currentUserId: currentUserId,
+                                            );
+                                          }
+                                        }
+                                      },
+                                      icon: const Icon(Icons.rate_review_rounded, size: 15),
+                                      label: Text(
+                                        'Review Proof',
+                                        style: GoogleFonts.outfit(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: palette.primary,
+                                      side: BorderSide(color: palette.borderStrong),
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    ),
+                                    onPressed: () {
+                                      String resolvedGroupName = widget.groupName ?? '';
+                                      if (resolvedGroupName.isEmpty && net.breakdown.isNotEmpty) {
+                                        final expId = net.breakdown.first.expenseId;
+                                        final matchedExp = widget.splitProvider.groupExpenses
+                                            .where((e) => e.id == expId)
+                                            .firstOrNull;
+                                        if (matchedExp != null && matchedExp.groupName.isNotEmpty) {
+                                          resolvedGroupName = matchedExp.groupName;
                                         }
                                       }
+                                      if (resolvedGroupName.isEmpty && widget.splitProvider.groups.isNotEmpty) {
+                                        resolvedGroupName = widget.splitProvider.groups.first.name;
+                                      }
+
+                                      _sendWhatsAppReminder(
+                                        debtorName: net.fromUser,
+                                        debtorId: net.fromUserId,
+                                        amount: net.amount,
+                                        rawPhone: net.fromUserPhone,
+                                        groupName: resolvedGroupName,
+                                      );
                                     },
-                                    icon: Icon(Icons.rate_review_rounded, size: 15, color: palette.onPrimary),
+                                    icon: Icon(Icons.chat_bubble_outline_rounded, size: 15, color: palette.primary),
                                     label: Text(
-                                      'Review Proof',
+                                      'Remind on WhatsApp',
                                       style: GoogleFonts.outfit(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
-                                        color: palette.onPrimary,
+                                        color: palette.primary,
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
                                 ],
-                                TextButton.icon(
-                                  onPressed: () {
-                                    String resolvedGroupName = widget.groupName ?? '';
-                                    if (resolvedGroupName.isEmpty && net.breakdown.isNotEmpty) {
-                                      final expId = net.breakdown.first.expenseId;
-                                      final matchedExp = widget.splitProvider.groupExpenses
-                                          .where((e) => e.id == expId)
-                                          .firstOrNull;
-                                      if (matchedExp != null && matchedExp.groupName.isNotEmpty) {
-                                        resolvedGroupName = matchedExp.groupName;
-                                      }
-                                    }
-                                    if (resolvedGroupName.isEmpty && widget.splitProvider.groups.isNotEmpty) {
-                                      resolvedGroupName = widget.splitProvider.groups.first.name;
-                                    }
-
-                                    _sendWhatsAppReminder(
-                                      debtorName: net.fromUser,
-                                      debtorId: net.fromUserId,
-                                      amount: net.amount,
-                                      rawPhone: net.fromUserPhone,
-                                      groupName: resolvedGroupName,
-                                    );
-                                  },
-                                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 15, color: Color(0xFF25D366)),
-                                  label: Text(
-                                    'Remind on WhatsApp',
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF25D366),
-                                    ),
-                                  ),
-                                ),
                               ],
-                            ],
+                            ),
                           ),
                         ],
                       ],
@@ -602,7 +607,6 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
     required StatCardSemantic semantic,
   }) {
     final palette = AppPalette.of(context);
-    final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
 
     final Color cardBg;
     final Border? cardBorder;
@@ -622,9 +626,9 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
         iconColor = palette.onPrimary;
         break;
       case StatCardSemantic.owe:
-        // Gold accent chip/border with palette.text for amount (never gold-coloured text on light backgrounds)
-        cardBg = palette.card;
-        cardBorder = Border.all(color: palette.gold, width: 1.5);
+        // Gold rule 1: goldSoft fill + goldBorder border + goldText
+        cardBg = palette.goldSoft;
+        cardBorder = Border.all(color: palette.goldBorder, width: 1.5);
         titleColor = palette.goldText;
         valColor = palette.text;
         subtitleColor = palette.secondary;
@@ -649,7 +653,7 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
         border: cardBorder,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDarkTheme ? 0.2 : 0.04),
+            color: palette.scrim.withValues(alpha: 0.14),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),

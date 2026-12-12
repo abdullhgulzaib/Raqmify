@@ -7,6 +7,7 @@ class ApiConstants {
   );
 
   // Auth Endpoints
+  static const String warmup = '/api/warmup';
   static const String register = '/api/auth/register';
   static const String login = '/api/auth/login';
   static const String me = '/api/auth/me';
@@ -28,6 +29,8 @@ class ApiConstants {
 
   // Notifications
   static const String notifications = '/api/notifications';
+  static const String deviceToken = '/api/notifications/device-token';
+  static const String notificationPreferences = '/api/notifications/preferences';
 
   // Cleanup & Retention
   static const String cleanupStatus = '/api/cleanup/status';

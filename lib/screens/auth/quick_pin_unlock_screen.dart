@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_icons.dart';
 import '../../core/services/biometric_service.dart';
+import '../../core/theme/app_palette.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/expense_provider.dart';
 import '../../providers/notification_provider.dart';
@@ -149,10 +149,14 @@ class _QuickPinUnlockScreenState extends State<QuickPinUnlockScreen> with Single
 
       if (!mounted) return;
       if (result.shouldLogout) {
+        final palette = AppPalette.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Account locked due to 10 failed attempts. Please sign in with password.'),
-            backgroundColor: AppColors.errorRed,
+          SnackBar(
+            content: Text(
+              'Account locked due to 10 failed attempts. Please sign in with password.',
+              style: TextStyle(color: palette.onPrimary),
+            ),
+            backgroundColor: palette.error,
           ),
         );
         Navigator.pushReplacement(
@@ -207,11 +211,10 @@ class _QuickPinUnlockScreenState extends State<QuickPinUnlockScreen> with Single
   Widget build(BuildContext context) {
     final auth = Provider.of<AuthProvider>(context);
     final userName = auth.currentUser?.name ?? 'User';
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final palette = AppPalette.of(context);
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkSurface : AppColors.offWhite,
+      backgroundColor: palette.background,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -223,19 +226,19 @@ class _QuickPinUnlockScreenState extends State<QuickPinUnlockScreen> with Single
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkCard : AppColors.deepEmerald,
+                  color: palette.tealSoft,
                   borderRadius: BorderRadius.circular(20),
-                  border: isDark ? Border.all(color: AppColors.darkBorder) : null,
+                  border: Border.all(color: palette.border),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.deepEmerald.withValues(alpha: 0.25),
+                      color: palette.scrim.withValues(alpha: 0.14),
                       blurRadius: 16,
                       offset: const Offset(0, 6),
                     ),
                   ],
                 ),
                 child: Center(
-                  child: Icon(AppIcons.lock, color: isDark ? AppColors.teal : Colors.white, size: 30),
+                  child: Icon(AppIcons.lock, color: palette.primary, size: 30),
                 ),
               ),
               const SizedBox(height: 16),
@@ -246,7 +249,7 @@ class _QuickPinUnlockScreenState extends State<QuickPinUnlockScreen> with Single
                 style: GoogleFonts.outfit(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: isDark ? Colors.grey[400] : AppColors.textMuted,
+                  color: palette.secondary,
                   letterSpacing: 0.5,
                 ),
               ),
@@ -256,7 +259,7 @@ class _QuickPinUnlockScreenState extends State<QuickPinUnlockScreen> with Single
                 style: GoogleFonts.outfit(
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
-                  color: isDark ? Colors.white : AppColors.darkInk,
+                  color: palette.text,
                 ),
               ),
               const SizedBox(height: 8),
@@ -266,8 +269,8 @@ class _QuickPinUnlockScreenState extends State<QuickPinUnlockScreen> with Single
                 style: GoogleFonts.outfit(
                   fontSize: 13,
                   color: _hasError || _lockoutSeconds > 0
-                      ? AppColors.errorRed
-                      : (isDark ? Colors.grey[400] : AppColors.textMuted),
+                      ? palette.error
+                      : palette.secondary,
                   fontWeight: _hasError || _lockoutSeconds > 0 ? FontWeight.w600 : FontWeight.normal,
                 ),
               ),
@@ -294,16 +297,16 @@ class _QuickPinUnlockScreenState extends State<QuickPinUnlockScreen> with Single
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: _hasError
-                            ? AppColors.errorRed
+                            ? palette.error
                             : isFilled
-                                ? (isDark ? AppColors.teal : AppColors.deepEmerald)
+                                ? palette.primary
                                 : Colors.transparent,
                         border: Border.all(
                           color: _hasError
-                              ? AppColors.errorRed
+                              ? palette.error
                               : isFilled
-                                  ? (isDark ? AppColors.teal : AppColors.deepEmerald)
-                                  : (isDark ? AppColors.darkBorder : AppColors.borderLight),
+                                  ? palette.primary
+                                  : palette.borderStrong,
                           width: 2,
                         ),
                       ),
@@ -315,7 +318,7 @@ class _QuickPinUnlockScreenState extends State<QuickPinUnlockScreen> with Single
               const Spacer(),
 
               // Numeric Keypad
-              _buildKeypad(isDark),
+              _buildKeypad(palette),
 
               const SizedBox(height: 24),
 
@@ -327,7 +330,7 @@ class _QuickPinUnlockScreenState extends State<QuickPinUnlockScreen> with Single
                   style: GoogleFonts.outfit(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: isDark ? AppColors.teal : AppColors.deepEmerald,
+                    color: palette.primary,
                   ),
                 ),
               ),
@@ -339,22 +342,22 @@ class _QuickPinUnlockScreenState extends State<QuickPinUnlockScreen> with Single
     );
   }
 
-  Widget _buildKeypad(bool isDark) {
+  Widget _buildKeypad(AppPalette palette) {
     return Column(
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [_buildKey('1', isDark), _buildKey('2', isDark), _buildKey('3', isDark)],
+          children: [_buildKey('1', palette), _buildKey('2', palette), _buildKey('3', palette)],
         ),
         const SizedBox(height: 16),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [_buildKey('4', isDark), _buildKey('5', isDark), _buildKey('6', isDark)],
+          children: [_buildKey('4', palette), _buildKey('5', palette), _buildKey('6', palette)],
         ),
         const SizedBox(height: 16),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [_buildKey('7', isDark), _buildKey('8', isDark), _buildKey('9', isDark)],
+          children: [_buildKey('7', palette), _buildKey('8', palette), _buildKey('9', palette)],
         ),
         const SizedBox(height: 16),
         Row(
@@ -362,13 +365,15 @@ class _QuickPinUnlockScreenState extends State<QuickPinUnlockScreen> with Single
           children: [
             _buildIconButton(
               icon: AppIcons.fingerprint,
-              color: isDark ? AppColors.teal : AppColors.deepEmerald,
+              color: palette.primary,
+              palette: palette,
               onTap: _checkAndPromptBiometric,
             ),
-            _buildKey('0', isDark),
+            _buildKey('0', palette),
             _buildIconButton(
               icon: Icons.backspace_outlined,
-              color: isDark ? Colors.white70 : AppColors.darkInk,
+              color: palette.secondary,
+              palette: palette,
               onTap: _onDeleteTapped,
             ),
           ],
@@ -377,7 +382,7 @@ class _QuickPinUnlockScreenState extends State<QuickPinUnlockScreen> with Single
     );
   }
 
-  Widget _buildKey(String digit, bool isDark) {
+  Widget _buildKey(String digit, AppPalette palette) {
     final disabled = _lockoutSeconds > 0;
     return InkWell(
       onTap: disabled ? null : () => _onDigitTapped(digit),
@@ -387,17 +392,15 @@ class _QuickPinUnlockScreenState extends State<QuickPinUnlockScreen> with Single
         height: 72,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: disabled
-              ? (isDark ? Colors.grey[900] : Colors.grey[200])
-              : (isDark ? AppColors.darkCard : Colors.white),
+          color: disabled ? palette.inputFill : palette.card,
           border: Border.all(
-            color: isDark ? AppColors.darkBorder : AppColors.borderLight,
+            color: palette.border,
             width: 1,
           ),
           boxShadow: [
             if (!disabled)
               BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+                color: palette.scrim.withValues(alpha: 0.08),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -409,9 +412,7 @@ class _QuickPinUnlockScreenState extends State<QuickPinUnlockScreen> with Single
             style: GoogleFonts.outfit(
               fontSize: 24,
               fontWeight: FontWeight.w600,
-              color: disabled
-                  ? Colors.grey
-                  : (isDark ? Colors.white : AppColors.darkInk),
+              color: disabled ? palette.secondary : palette.text,
             ),
           ),
         ),
@@ -422,6 +423,7 @@ class _QuickPinUnlockScreenState extends State<QuickPinUnlockScreen> with Single
   Widget _buildIconButton({
     required IconData icon,
     required Color color,
+    required AppPalette palette,
     required VoidCallback onTap,
   }) {
     return InkWell(
@@ -431,7 +433,7 @@ class _QuickPinUnlockScreenState extends State<QuickPinUnlockScreen> with Single
         width: 72,
         height: 72,
         child: Center(
-          child: Icon(icon, color: _lockoutSeconds > 0 ? Colors.grey : color, size: 28),
+          child: Icon(icon, color: _lockoutSeconds > 0 ? palette.secondary : color, size: 28),
         ),
       ),
     );

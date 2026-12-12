@@ -14,6 +14,15 @@ import 'register_screen.dart';
 import 'widgets/emerald_wave_header.dart';
 import 'widgets/welcome_slides.dart';
 
+const Color _welcomeCanvasBg = AppColors.offWhite; // brand-surface
+const Color _welcomeInkWhite = Colors.white; // brand-surface
+const Color _welcomeDotActive = Color(0xFF073A2E); // brand-surface
+const Color _welcomeDotInactive = Color(0xFFC5D2CE); // brand-surface
+const Color _welcomeCtaBg = Color(0xFF06342A); // brand-surface
+const Color _welcomeBodyMuted = Color(0xFF4F5D59); // brand-surface
+const Color _welcomeDemoMuted = AppColors.textMuted; // brand-surface
+const Color _welcomeSpinnerEmerald = AppColors.deepEmerald; // brand-surface
+
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -117,7 +126,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.offWhite,
+        backgroundColor: _welcomeCanvasBg,
         body: Stack(
           children: [
             const Positioned.fill(
@@ -154,7 +163,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                       style: GoogleFonts.plusJakartaSans(
                                         fontSize: 22,
                                         fontWeight: FontWeight.w800,
-                                        color: Colors.white,
+                                        color: _welcomeInkWhite,
                                         letterSpacing: -0.5,
                                       ),
                                     ),
@@ -165,7 +174,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                       style: GoogleFonts.plusJakartaSans(
                                         fontSize: 29,
                                         fontWeight: FontWeight.w800,
-                                        color: Colors.white,
+                                        color: _welcomeInkWhite,
                                         height: 1.15,
                                         letterSpacing: -0.8,
                                       ),
@@ -177,7 +186,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                       style: GoogleFonts.inter(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w400,
-                                        color: Colors.white.withValues(alpha: 0.78),
+                                        color: _welcomeInkWhite.withValues(alpha: 0.85),
                                         height: 1.45,
                                       ),
                                     ),
@@ -224,8 +233,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                         decoration: BoxDecoration(
                                           shape: BoxShape.circle,
                                           color: isActive
-                                              ? const Color(0xFF073A2E)
-                                              : const Color(0xFFC5D2CE),
+                                              ? _welcomeDotActive
+                                              : _welcomeDotInactive,
                                         ),
                                       );
                                     }),
@@ -244,10 +253,10 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                       child: ElevatedButton(
                                         onPressed: _openRegister,
                                         style: ElevatedButton.styleFrom(
-                                          backgroundColor: const Color(0xFF06342A),
-                                          foregroundColor: Colors.white,
+                                          backgroundColor: _welcomeCtaBg,
+                                          foregroundColor: _welcomeInkWhite,
                                           elevation: 4,
-                                          shadowColor: const Color(0xFF06342A)
+                                          shadowColor: _welcomeCtaBg
                                               .withValues(alpha: 0.35),
                                           shape: const StadiumBorder(),
                                           padding: const EdgeInsets.symmetric(horizontal: 22),
@@ -261,7 +270,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                                 style: GoogleFonts.plusJakartaSans(
                                                   fontSize: 16,
                                                   fontWeight: FontWeight.w700,
-                                                  color: Colors.white,
+                                                  color: _welcomeInkWhite,
                                                 ),
                                               ),
                                             ),
@@ -270,7 +279,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                               child: Icon(
                                                 Icons.arrow_forward_rounded,
                                                 size: 20,
-                                                color: Colors.white,
+                                                color: _welcomeInkWhite,
                                               ),
                                             ),
                                           ],
@@ -290,7 +299,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                           text: TextSpan(
                                             style: GoogleFonts.inter(
                                               fontSize: 14,
-                                              color: const Color(0xFF4F5D59),
+                                              color: _welcomeBodyMuted,
                                             ),
                                             children: [
                                               const TextSpan(text: 'Have an account? '),
@@ -299,9 +308,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                                 style: GoogleFonts.plusJakartaSans(
                                                   fontSize: 14,
                                                   fontWeight: FontWeight.w700,
-                                                  color: const Color(0xFF06342A),
+                                                  color: _welcomeCtaBg,
                                                   decoration: TextDecoration.underline,
-                                                  decorationColor: const Color(0xFF06342A),
+                                                  decorationColor: _welcomeCtaBg,
                                                 ),
                                               ),
                                             ],
@@ -314,7 +323,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                       TextButton.icon(
                                         onPressed: _isDemoLoading ? null : _handleDemoLogin,
                                         style: TextButton.styleFrom(
-                                          foregroundColor: AppColors.textMuted,
+                                          foregroundColor: _welcomeDemoMuted,
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 12,
                                             vertical: 4,
@@ -328,7 +337,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                                 height: 12,
                                                 child: CircularProgressIndicator(
                                                   strokeWidth: 2,
-                                                  color: AppColors.deepEmerald,
+                                                  color: _welcomeSpinnerEmerald,
                                                 ),
                                               )
                                             : const Icon(Icons.bolt_rounded, size: 15),

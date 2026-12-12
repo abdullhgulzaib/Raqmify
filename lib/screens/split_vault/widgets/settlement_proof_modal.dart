@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/constants/app_icons.dart';
 import '../../../core/network/result.dart';
@@ -15,6 +14,10 @@ import '../../../models/net_settlement_model.dart';
 import '../../../models/split_expense_model.dart';
 import '../../../providers/expense_provider.dart';
 import '../../../providers/split_provider.dart';
+
+const Color _viewerBackdrop = Colors.black; // brand-surface
+const Color _viewerBadgeBg = Color(0xA6000000); // brand-surface
+const Color _viewerControlInk = Colors.white; // brand-surface
 
 class SettlementProofModal {
   // Helper to convert an image file to a base64 data URL string
@@ -63,14 +66,19 @@ class SettlementProofModal {
   }
 
   static Widget _buildImageErrorPlaceholder() {
-    return Container(
-      height: 80,
-      color: Colors.grey.withValues(alpha: 0.1),
-      alignment: Alignment.center,
-      child: Text(
-        'Receipt image could not be loaded',
-        style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
-      ),
+    return Builder(
+      builder: (context) {
+        final palette = AppPalette.of(context);
+        return Container(
+          height: 80,
+          color: palette.inputFill,
+          alignment: Alignment.center,
+          child: Text(
+            'Receipt image could not be loaded',
+            style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
+          ),
+        );
+      },
     );
   }
 
@@ -97,11 +105,7 @@ class SettlementProofModal {
       barrierDismissible: !isSubmitting,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
-          final isDark = Theme.of(ctx).brightness == Brightness.dark;
-          final dialogBg = isDark ? const Color(0xFF1B2422) : Colors.white;
-          final textColor = isDark ? Colors.white : AppColors.darkInk;
-          final inputBg = isDark ? const Color(0xFF24322F) : AppColors.surfaceSubtle;
-          final borderColor = isDark ? const Color(0xFF2C3E38) : const Color(0xFFE2EAE5);
+          final palette = AppPalette.of(ctx);
 
           Future<void> pickImage(ImageSource source) async {
             try {
@@ -125,13 +129,12 @@ class SettlementProofModal {
           }
 
           return AlertDialog(
-            backgroundColor: dialogBg,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Text(
               'Settle Net Balance',
               style: GoogleFonts.outfit(
                 fontWeight: FontWeight.w700,
-                color: textColor,
+                color: palette.text,
               ),
             ),
             content: SingleChildScrollView(
@@ -139,37 +142,45 @@ class SettlementProofModal {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Net settlement payment to $creditorName:',
-                    style: GoogleFonts.outfit(fontSize: 13, color: AppColors.textMuted),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Rs ${amount.toStringAsFixed(2)}',
-                    style: GoogleFonts.outfit(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: isDark ? const Color(0xFF68D391) : AppColors.deepEmerald,
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: palette.goldSoft,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: palette.goldBorder),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Net settlement payment to $creditorName:',
+                          style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Rs ${amount.toStringAsFixed(2)}',
+                          style: GoogleFonts.outfit(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: palette.goldText,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
                     initialValue: method,
-                    dropdownColor: dialogBg,
-                    decoration: InputDecoration(
+                    dropdownColor: palette.elevated,
+                    style: GoogleFonts.outfit(fontSize: 14, color: palette.text),
+                    decoration: const InputDecoration(
                       labelText: 'Payment Method',
-                      labelStyle: TextStyle(color: isDark ? Colors.white70 : AppColors.textMuted),
-                      filled: true,
-                      fillColor: inputBg,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
                     ),
                     items: ['Easypaisa', 'JazzCash', 'Bank Transfer', 'Cash', 'Raast', 'SadaPay', 'NayaPay'].map((m) {
                       return DropdownMenuItem(
                         value: m,
-                        child: Text(m, style: TextStyle(color: textColor)),
+                        child: Text(m, style: TextStyle(color: palette.text)),
                       );
                     }).toList(),
                     onChanged: isSubmitting
@@ -182,34 +193,20 @@ class SettlementProofModal {
                   TextField(
                     controller: tidController,
                     enabled: !isSubmitting,
-                    style: TextStyle(color: textColor),
-                    decoration: InputDecoration(
+                    style: TextStyle(color: palette.text),
+                    decoration: const InputDecoration(
                       hintText: 'Transaction ID / TID (e.g. EP-9831772)',
-                      hintStyle: GoogleFonts.outfit(color: AppColors.textMuted, fontSize: 13),
-                      prefixIcon: const Icon(AppIcons.receipt, color: AppColors.deepEmerald),
-                      filled: true,
-                      fillColor: inputBg,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
+                      prefixIcon: Icon(AppIcons.receipt),
                     ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: noteController,
                     enabled: !isSubmitting,
-                    style: TextStyle(color: textColor),
-                    decoration: InputDecoration(
+                    style: TextStyle(color: palette.text),
+                    decoration: const InputDecoration(
                       hintText: 'Note (Optional, e.g. Sent via Raast)',
-                      hintStyle: GoogleFonts.outfit(color: AppColors.textMuted, fontSize: 13),
-                      prefixIcon: const Icon(Icons.note_alt_outlined, color: AppColors.deepEmerald),
-                      filled: true,
-                      fillColor: inputBg,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
+                      prefixIcon: Icon(Icons.note_alt_outlined),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -220,7 +217,7 @@ class SettlementProofModal {
                     style: GoogleFonts.outfit(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white70 : AppColors.darkInk,
+                      color: palette.secondary,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -231,8 +228,8 @@ class SettlementProofModal {
                         Expanded(
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.deepEmerald,
-                              side: BorderSide(color: borderColor),
+                              foregroundColor: palette.primary,
+                              side: BorderSide(color: palette.borderStrong),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               padding: const EdgeInsets.symmetric(vertical: 10),
                             ),
@@ -245,8 +242,8 @@ class SettlementProofModal {
                         Expanded(
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.deepEmerald,
-                              side: BorderSide(color: borderColor),
+                              foregroundColor: palette.primary,
+                              side: BorderSide(color: palette.borderStrong),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               padding: const EdgeInsets.symmetric(vertical: 10),
                             ),
@@ -261,9 +258,9 @@ class SettlementProofModal {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: inputBg,
+                        color: palette.inputFill,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: borderColor),
+                        border: Border.all(color: palette.borderStrong),
                       ),
                       child: Row(
                         children: [
@@ -288,7 +285,7 @@ class SettlementProofModal {
                                   style: GoogleFonts.outfit(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: textColor,
+                                    color: palette.text,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -296,7 +293,7 @@ class SettlementProofModal {
                                   'Ready to attach',
                                   style: GoogleFonts.outfit(
                                     fontSize: 12,
-                                    color: AppColors.teal,
+                                    color: palette.primary,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -305,7 +302,7 @@ class SettlementProofModal {
                           ),
                           IconButton(
                             tooltip: 'Remove receipt image',
-                            icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.errorRed),
+                            icon: Icon(Icons.close_rounded, size: 18, color: palette.error),
                             onPressed: isSubmitting
                                 ? null
                                 : () => setDialogState(() => pickedReceipt = null),
@@ -321,7 +318,7 @@ class SettlementProofModal {
                       errorMessage!,
                       style: GoogleFonts.outfit(
                         fontSize: 12,
-                        color: AppColors.errorRed,
+                        color: palette.error,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -334,10 +331,8 @@ class SettlementProofModal {
                 onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
                 child: const Text('Cancel'),
               ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.deepEmerald,
-                  foregroundColor: Colors.white,
+              FilledButton(
+                style: FilledButton.styleFrom(
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 onPressed: isSubmitting
@@ -425,10 +420,10 @@ class SettlementProofModal {
                         }
                       },
                 child: isSubmitting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: palette.onPrimary),
                       )
                     : const Text('Submit Settlement'),
               ),
@@ -454,19 +449,15 @@ class SettlementProofModal {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
-          final isDark = Theme.of(ctx).brightness == Brightness.dark;
-          final dialogBg = isDark ? const Color(0xFF1B2422) : Colors.white;
-          final textColor = isDark ? Colors.white : AppColors.darkInk;
-          final containerBg = isDark ? const Color(0xFF16322B) : AppColors.lightEmerald;
+          final palette = AppPalette.of(ctx);
           final proof = settlement.proof;
           final hasProofImage = proof?.imageUrl != null && proof!.imageUrl.isNotEmpty;
 
           return AlertDialog(
-            backgroundColor: dialogBg,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Text(
               'Review Settlement Proof',
-              style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: textColor),
+              style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: palette.text),
             ),
             content: SingleChildScrollView(
               child: Column(
@@ -475,14 +466,15 @@ class SettlementProofModal {
                 children: [
                   Text(
                     '${settlement.fromUserName} claims payment:',
-                    style: GoogleFonts.outfit(fontSize: 13, color: AppColors.textMuted),
+                    style: GoogleFonts.outfit(fontSize: 13, color: palette.secondary),
                   ),
                   const SizedBox(height: 10),
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: containerBg,
+                      color: palette.tealSoft,
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: palette.primary.withValues(alpha: 0.25)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -490,7 +482,7 @@ class SettlementProofModal {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Status:', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
+                            Text('Status:', style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary)),
                             const StatusChip.underReview(compact: true),
                           ],
                         ),
@@ -498,13 +490,13 @@ class SettlementProofModal {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Net Amount:', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
+                            Text('Net Amount:', style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary)),
                             Text(
                               'Rs ${settlement.amount.toStringAsFixed(2)}',
                               style: GoogleFonts.outfit(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
-                                color: isDark ? const Color(0xFF68D391) : AppColors.deepEmerald,
+                                color: palette.primary,
                               ),
                             ),
                           ],
@@ -513,10 +505,10 @@ class SettlementProofModal {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Method:', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
+                            Text('Method:', style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary)),
                             Text(
                               proof?.method ?? 'Easypaisa',
-                              style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w600, color: textColor),
+                              style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w600, color: palette.text),
                             ),
                           ],
                         ),
@@ -524,13 +516,13 @@ class SettlementProofModal {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Transaction ID:', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
+                            Text('Transaction ID:', style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary)),
                             Text(
                               proof?.transactionId.isNotEmpty == true ? proof!.transactionId : 'None provided',
                               style: GoogleFonts.outfit(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: isDark ? const Color(0xFF4FD1C5) : AppColors.teal,
+                                color: palette.primary,
                               ),
                             ),
                           ],
@@ -540,11 +532,11 @@ class SettlementProofModal {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('Note:', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
+                              Text('Note:', style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary)),
                               Flexible(
                                 child: Text(
                                   proof.senderNote,
-                                  style: GoogleFonts.outfit(fontSize: 12, color: textColor),
+                                  style: GoogleFonts.outfit(fontSize: 12, color: palette.text),
                                   textAlign: TextAlign.end,
                                 ),
                               ),
@@ -563,7 +555,7 @@ class SettlementProofModal {
                       style: GoogleFonts.outfit(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white70 : AppColors.darkInk,
+                        color: palette.secondary,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -585,17 +577,17 @@ class SettlementProofModal {
                                 margin: const EdgeInsets.all(6),
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.65),
+                                  color: _viewerBadgeBg,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.zoom_in_rounded, size: 14, color: Colors.white),
+                                    const Icon(Icons.zoom_in_rounded, size: 14, color: _viewerControlInk),
                                     const SizedBox(width: 4),
                                     Text(
                                       'Pinch & Zoom',
-                                      style: GoogleFonts.outfit(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w600),
+                                      style: GoogleFonts.outfit(fontSize: 12, color: _viewerControlInk, fontWeight: FontWeight.w600),
                                     ),
                                   ],
                                 ),
@@ -608,11 +600,11 @@ class SettlementProofModal {
                   ] else ...[
                     Row(
                       children: [
-                        const Icon(Icons.image_not_supported_outlined, size: 16, color: AppColors.textMuted),
+                        Icon(Icons.image_not_supported_outlined, size: 16, color: palette.secondary),
                         const SizedBox(width: 6),
                         Text(
                           'No receipt image attached',
-                          style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                          style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
                         ),
                       ],
                     ),
@@ -624,7 +616,7 @@ class SettlementProofModal {
                       inlineError!,
                       style: GoogleFonts.outfit(
                         fontSize: 12,
-                        color: AppColors.errorRed,
+                        color: palette.error,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -633,13 +625,18 @@ class SettlementProofModal {
                   const SizedBox(height: 12),
                   Text(
                     'Verify funds received before approving. Approval clears mutual balances.',
-                    style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                    style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
                   ),
                 ],
               ),
             ),
             actions: [
-              TextButton(
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: palette.error,
+                  side: BorderSide(color: palette.error),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
                 onPressed: isProcessing
                     ? null
                     : () async {
@@ -647,28 +644,33 @@ class SettlementProofModal {
                         final reasonController = TextEditingController();
                         final reasonResult = await showDialog<String>(
                           context: context,
-                          builder: (rCtx) => AlertDialog(
-                            backgroundColor: dialogBg,
-                            title: Text('Reason for Rejection', style: TextStyle(color: textColor)),
-                            content: TextField(
-                              controller: reasonController,
-                              style: TextStyle(color: textColor),
-                              decoration: const InputDecoration(
-                                hintText: 'e.g. Transaction ID not found or invalid amount',
+                          builder: (rCtx) {
+                            final rPalette = AppPalette.of(rCtx);
+                            return AlertDialog(
+                              title: Text('Reason for Rejection', style: TextStyle(color: rPalette.text)),
+                              content: TextField(
+                                controller: reasonController,
+                                style: TextStyle(color: rPalette.text),
+                                decoration: const InputDecoration(
+                                  hintText: 'e.g. Transaction ID not found or invalid amount',
+                                ),
                               ),
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(rCtx),
-                                child: const Text('Cancel'),
-                              ),
-                              ElevatedButton(
-                                style: ElevatedButton.styleFrom(backgroundColor: AppColors.errorRed),
-                                onPressed: () => Navigator.pop(rCtx, reasonController.text.trim()),
-                                child: const Text('Reject', style: TextStyle(color: Colors.white)),
-                              ),
-                            ],
-                          ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(rCtx),
+                                  child: const Text('Cancel'),
+                                ),
+                                FilledButton(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: rPalette.error,
+                                    foregroundColor: rPalette.onPrimary,
+                                  ),
+                                  onPressed: () => Navigator.pop(rCtx, reasonController.text.trim()),
+                                  child: const Text('Reject'),
+                                ),
+                              ],
+                            );
+                          },
                         );
 
                         if (reasonResult == null || !ctx.mounted) return;
@@ -699,10 +701,14 @@ class SettlementProofModal {
                         if (ok && (rejectResult?.isSuccess ?? false)) {
                           Navigator.pop(ctx);
                           if (context.mounted) {
+                            final msgPalette = AppPalette.of(context);
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Settlement rejected. Debtor notified to re-submit.'),
-                                backgroundColor: AppColors.errorRed,
+                              SnackBar(
+                                content: Text(
+                                  'Settlement rejected. Debtor notified to re-submit.',
+                                  style: TextStyle(color: msgPalette.onPrimary),
+                                ),
+                                backgroundColor: msgPalette.error,
                               ),
                             );
                           }
@@ -713,12 +719,10 @@ class SettlementProofModal {
                           });
                         }
                       },
-                child: const Text('Reject', style: TextStyle(color: AppColors.errorRed)),
+                child: const Text('Reject'),
               ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.deepEmerald,
-                  foregroundColor: Colors.white,
+              FilledButton(
+                style: FilledButton.styleFrom(
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 onPressed: isProcessing
@@ -775,10 +779,10 @@ class SettlementProofModal {
                         }
                       },
                 child: isProcessing
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: palette.onPrimary),
                       )
                     : const Text('Approve & Clear'),
               ),
@@ -811,11 +815,7 @@ class SettlementProofModal {
       barrierDismissible: !isSubmitting,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
-          final isDark = Theme.of(ctx).brightness == Brightness.dark;
-          final dialogBg = isDark ? const Color(0xFF1B2422) : Colors.white;
-          final textColor = isDark ? Colors.white : AppColors.darkInk;
-          final inputBg = isDark ? const Color(0xFF24322F) : AppColors.surfaceSubtle;
-          final borderColor = isDark ? const Color(0xFF2C3E38) : const Color(0xFFE2EAE5);
+          final palette = AppPalette.of(ctx);
 
           Future<void> pickImage(ImageSource source) async {
             try {
@@ -839,13 +839,12 @@ class SettlementProofModal {
           }
 
           return AlertDialog(
-            backgroundColor: dialogBg,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Text(
               'Submit Settlement Proof',
               style: GoogleFonts.outfit(
                 fontWeight: FontWeight.w700,
-                color: textColor,
+                color: palette.text,
               ),
             ),
             content: SingleChildScrollView(
@@ -853,37 +852,45 @@ class SettlementProofModal {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Settling share for "$expenseTitle":',
-                    style: GoogleFonts.outfit(fontSize: 13, color: AppColors.textMuted),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Rs ${amount.toStringAsFixed(2)} owed to $creditorName',
-                    style: GoogleFonts.outfit(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: isDark ? const Color(0xFF68D391) : AppColors.deepEmerald,
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: palette.goldSoft,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: palette.goldBorder),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Settling share for "$expenseTitle":',
+                          style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Rs ${amount.toStringAsFixed(2)} owed to $creditorName',
+                          style: GoogleFonts.outfit(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: palette.goldText,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
                     initialValue: method,
-                    dropdownColor: dialogBg,
-                    decoration: InputDecoration(
+                    dropdownColor: palette.elevated,
+                    style: GoogleFonts.outfit(fontSize: 14, color: palette.text),
+                    decoration: const InputDecoration(
                       labelText: 'Payment Method',
-                      labelStyle: TextStyle(color: isDark ? Colors.white70 : AppColors.textMuted),
-                      filled: true,
-                      fillColor: inputBg,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
                     ),
                     items: ['Easypaisa', 'JazzCash', 'Bank Transfer', 'Cash', 'Raast', 'SadaPay', 'NayaPay'].map((m) {
                       return DropdownMenuItem(
                         value: m,
-                        child: Text(m, style: TextStyle(color: textColor)),
+                        child: Text(m, style: TextStyle(color: palette.text)),
                       );
                     }).toList(),
                     onChanged: isSubmitting
@@ -896,17 +903,10 @@ class SettlementProofModal {
                   TextField(
                     controller: tidController,
                     enabled: !isSubmitting,
-                    style: TextStyle(color: textColor),
-                    decoration: InputDecoration(
+                    style: TextStyle(color: palette.text),
+                    decoration: const InputDecoration(
                       hintText: 'Transaction ID / Receipt # (e.g. EP-9831772)',
-                      hintStyle: GoogleFonts.outfit(color: AppColors.textMuted, fontSize: 13),
-                      prefixIcon: const Icon(AppIcons.receipt, color: AppColors.deepEmerald),
-                      filled: true,
-                      fillColor: inputBg,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
+                      prefixIcon: Icon(AppIcons.receipt),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -917,7 +917,7 @@ class SettlementProofModal {
                     style: GoogleFonts.outfit(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white70 : AppColors.darkInk,
+                      color: palette.secondary,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -928,8 +928,8 @@ class SettlementProofModal {
                         Expanded(
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.deepEmerald,
-                              side: BorderSide(color: borderColor),
+                              foregroundColor: palette.primary,
+                              side: BorderSide(color: palette.borderStrong),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               padding: const EdgeInsets.symmetric(vertical: 10),
                             ),
@@ -942,8 +942,8 @@ class SettlementProofModal {
                         Expanded(
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.deepEmerald,
-                              side: BorderSide(color: borderColor),
+                              foregroundColor: palette.primary,
+                              side: BorderSide(color: palette.borderStrong),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               padding: const EdgeInsets.symmetric(vertical: 10),
                             ),
@@ -958,9 +958,9 @@ class SettlementProofModal {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: inputBg,
+                        color: palette.inputFill,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: borderColor),
+                        border: Border.all(color: palette.borderStrong),
                       ),
                       child: Row(
                         children: [
@@ -985,7 +985,7 @@ class SettlementProofModal {
                                   style: GoogleFonts.outfit(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: textColor,
+                                    color: palette.text,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -993,7 +993,7 @@ class SettlementProofModal {
                                   'Ready to attach',
                                   style: GoogleFonts.outfit(
                                     fontSize: 12,
-                                    color: AppColors.teal,
+                                    color: palette.primary,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -1002,7 +1002,7 @@ class SettlementProofModal {
                           ),
                           IconButton(
                             tooltip: 'Remove receipt image',
-                            icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.errorRed),
+                            icon: Icon(Icons.close_rounded, size: 18, color: palette.error),
                             onPressed: isSubmitting
                                 ? null
                                 : () => setDialogState(() => pickedReceipt = null),
@@ -1018,7 +1018,7 @@ class SettlementProofModal {
                       errorMessage!,
                       style: GoogleFonts.outfit(
                         fontSize: 12,
-                        color: AppColors.errorRed,
+                        color: palette.error,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1031,10 +1031,8 @@ class SettlementProofModal {
                 onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
                 child: const Text('Cancel'),
               ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.deepEmerald,
-                  foregroundColor: Colors.white,
+              FilledButton(
+                style: FilledButton.styleFrom(
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 onPressed: isSubmitting
@@ -1114,10 +1112,10 @@ class SettlementProofModal {
                         }
                       },
                 child: isSubmitting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: palette.onPrimary),
                       )
                     : const Text('Submit Proof'),
               ),
@@ -1143,18 +1141,14 @@ class SettlementProofModal {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
-          final isDark = Theme.of(ctx).brightness == Brightness.dark;
-          final dialogBg = isDark ? const Color(0xFF1B2422) : Colors.white;
-          final textColor = isDark ? Colors.white : AppColors.darkInk;
-          final containerBg = isDark ? const Color(0xFF16322B) : AppColors.lightEmerald;
+          final palette = AppPalette.of(ctx);
           final hasProofImage = share.proofImageUrl != null && share.proofImageUrl!.isNotEmpty;
 
           return AlertDialog(
-            backgroundColor: dialogBg,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Text(
               'Review Settlement Proof',
-              style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: textColor),
+              style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: palette.text),
             ),
             content: SingleChildScrollView(
               child: Column(
@@ -1163,14 +1157,15 @@ class SettlementProofModal {
                 children: [
                   Text(
                     '${share.name} claims payment for "${expense.title}":',
-                    style: GoogleFonts.outfit(fontSize: 13, color: AppColors.textMuted),
+                    style: GoogleFonts.outfit(fontSize: 13, color: palette.secondary),
                   ),
                   const SizedBox(height: 10),
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: containerBg,
+                      color: palette.tealSoft,
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: palette.primary.withValues(alpha: 0.25)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1178,7 +1173,7 @@ class SettlementProofModal {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Status:', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
+                            Text('Status:', style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary)),
                             StatusChip.fromStatus(share.status, compact: true),
                           ],
                         ),
@@ -1186,13 +1181,13 @@ class SettlementProofModal {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Amount Claimed:', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
+                            Text('Amount Claimed:', style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary)),
                             Text(
                               'Rs ${share.amount.toStringAsFixed(2)}',
                               style: GoogleFonts.outfit(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
-                                color: isDark ? const Color(0xFF68D391) : AppColors.deepEmerald,
+                                color: palette.primary,
                               ),
                             ),
                           ],
@@ -1201,10 +1196,10 @@ class SettlementProofModal {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Method:', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
+                            Text('Method:', style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary)),
                             Text(
                               share.paymentMethod ?? 'Easypaisa',
-                              style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w600, color: textColor),
+                              style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w600, color: palette.text),
                             ),
                           ],
                         ),
@@ -1212,13 +1207,13 @@ class SettlementProofModal {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Transaction ID:', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted)),
+                            Text('Transaction ID:', style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary)),
                             Text(
                               share.proofTid ?? 'None',
                               style: GoogleFonts.outfit(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: isDark ? const Color(0xFF4FD1C5) : AppColors.teal,
+                                color: palette.primary,
                               ),
                             ),
                           ],
@@ -1235,7 +1230,7 @@ class SettlementProofModal {
                       style: GoogleFonts.outfit(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white70 : AppColors.darkInk,
+                        color: palette.secondary,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -1257,17 +1252,17 @@ class SettlementProofModal {
                                 margin: const EdgeInsets.all(6),
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.65),
+                                  color: _viewerBadgeBg,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.zoom_in_rounded, size: 14, color: Colors.white),
+                                    const Icon(Icons.zoom_in_rounded, size: 14, color: _viewerControlInk),
                                     const SizedBox(width: 4),
                                     Text(
                                       'Pinch & Zoom',
-                                      style: GoogleFonts.outfit(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w600),
+                                      style: GoogleFonts.outfit(fontSize: 12, color: _viewerControlInk, fontWeight: FontWeight.w600),
                                     ),
                                   ],
                                 ),
@@ -1280,11 +1275,11 @@ class SettlementProofModal {
                   ] else ...[
                     Row(
                       children: [
-                        const Icon(Icons.image_not_supported_outlined, size: 16, color: AppColors.textMuted),
+                        Icon(Icons.image_not_supported_outlined, size: 16, color: palette.secondary),
                         const SizedBox(width: 6),
                         Text(
                           'No receipt image attached',
-                          style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                          style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
                         ),
                       ],
                     ),
@@ -1296,7 +1291,7 @@ class SettlementProofModal {
                       inlineError!,
                       style: GoogleFonts.outfit(
                         fontSize: 12,
-                        color: AppColors.errorRed,
+                        color: palette.error,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1305,13 +1300,18 @@ class SettlementProofModal {
                   const SizedBox(height: 12),
                   Text(
                     'Verify against your wallet or bank statement before confirming.',
-                    style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                    style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
                   ),
                 ],
               ),
             ),
             actions: [
-              TextButton(
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: palette.error,
+                  side: BorderSide(color: palette.error),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
                 onPressed: isProcessing
                     ? null
                     : () async {
@@ -1340,10 +1340,14 @@ class SettlementProofModal {
                         if (ok && (rejectResult?.isSuccess ?? false)) {
                           Navigator.pop(ctx);
                           if (context.mounted) {
+                            final msgPalette = AppPalette.of(context);
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Payment marked as rejected.'),
-                                backgroundColor: AppColors.errorRed,
+                              SnackBar(
+                                content: Text(
+                                  'Payment marked as rejected.',
+                                  style: TextStyle(color: msgPalette.onPrimary),
+                                ),
+                                backgroundColor: msgPalette.error,
                               ),
                             );
                           }
@@ -1354,12 +1358,10 @@ class SettlementProofModal {
                           });
                         }
                       },
-                child: const Text('Reject', style: TextStyle(color: AppColors.errorRed)),
+                child: const Text('Reject'),
               ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.deepEmerald,
-                  foregroundColor: Colors.white,
+              FilledButton(
+                style: FilledButton.styleFrom(
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 onPressed: isProcessing
@@ -1416,10 +1418,10 @@ class SettlementProofModal {
                         }
                       },
                 child: isProcessing
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: palette.onPrimary),
                       )
                     : const Text('Verify & Settle'),
               ),
@@ -1434,35 +1436,44 @@ class SettlementProofModal {
   static void _showFullScreenReceipt(BuildContext context, String imageUrl, {String? heroTag}) {
     showDialog(
       context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.black,
-        insetPadding: EdgeInsets.zero,
-        child: Stack(
-          children: [
-            Center(
-              child: InteractiveViewer(
-                minScale: 0.8,
-                maxScale: 4.0,
-                child: heroTag != null
-                    ? Hero(
-                        tag: heroTag,
-                        child: _buildImageWidget(imageUrl, fit: BoxFit.contain),
-                      )
-                    : _buildImageWidget(imageUrl, fit: BoxFit.contain),
+      builder: (ctx) {
+        final palette = AppPalette.of(ctx);
+        return Dialog(
+          backgroundColor: _viewerBackdrop,
+          insetPadding: EdgeInsets.zero,
+          child: Stack(
+            children: [
+              Center(
+                child: InteractiveViewer(
+                  minScale: 0.8,
+                  maxScale: 4.0,
+                  child: heroTag != null
+                      ? Hero(
+                          tag: heroTag,
+                          child: _buildImageWidget(imageUrl, fit: BoxFit.contain),
+                        )
+                      : _buildImageWidget(imageUrl, fit: BoxFit.contain),
+                ),
               ),
-            ),
-            Positioned(
-              top: 40,
-              right: 20,
-              child: IconButton(
-                tooltip: 'Close preview',
-                icon: const Icon(Icons.close_rounded, color: Colors.white, size: 30),
-                onPressed: () => Navigator.pop(ctx),
+              Positioned(
+                top: 40,
+                right: 20,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: palette.scrim,
+                    shape: BoxShape.circle,
+                  ),
+                  child: IconButton(
+                    tooltip: 'Close preview',
+                    icon: const Icon(Icons.close_rounded, color: _viewerControlInk, size: 28),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ),
               ),
-            ),
-          ],
-        ),
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

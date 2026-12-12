@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../constants/app_colors.dart';
+import '../theme/app_palette.dart';
 
 class AppEmptyState extends StatefulWidget {
   const AppEmptyState({
@@ -54,7 +54,7 @@ class _AppEmptyStateState extends State<AppEmptyState>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final palette = AppPalette.of(context);
 
     return Center(
       child: FadeTransition(
@@ -71,16 +71,14 @@ class _AppEmptyStateState extends State<AppEmptyState>
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? AppColors.deepEmerald.withValues(alpha: 0.3)
-                        : AppColors.lightEmerald,
+                    color: palette.tealSoft,
                     shape: BoxShape.circle,
                   ),
                   child: Center(
                     child: Icon(
                       widget.icon,
                       size: 28,
-                      color: isDark ? AppColors.teal : AppColors.deepEmerald,
+                      color: palette.primary,
                     ),
                   ),
                 ),
@@ -90,12 +88,12 @@ class _AppEmptyStateState extends State<AppEmptyState>
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: isDark ? Colors.white : AppColors.darkInk,
+                        color: palette.text,
                       ) ??
                       TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: isDark ? Colors.white : AppColors.darkInk,
+                        color: palette.text,
                       ),
                 ),
                 const SizedBox(height: 6),
@@ -103,20 +101,20 @@ class _AppEmptyStateState extends State<AppEmptyState>
                   widget.message,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                        color: isDark ? Colors.grey[400] : AppColors.textMuted,
+                        color: palette.secondary,
                       ) ??
                       TextStyle(
                         fontSize: 13,
-                        color: isDark ? Colors.grey[400] : AppColors.textMuted,
+                        color: palette.secondary,
                       ),
                 ),
                 if (widget.actionLabel != null && widget.onAction != null) ...[
                   const SizedBox(height: 16),
-                  TextButton(
+                  FilledButton(
                     onPressed: widget.onAction,
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.deepEmerald,
+                    style: FilledButton.styleFrom(
                       textStyle: const TextStyle(fontWeight: FontWeight.w600),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     child: Text(widget.actionLabel!),
                   ),

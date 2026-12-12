@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import '../core/services/push_notification_service.dart';
 import '../core/theme/app_palette.dart';
 import '../core/widgets/glass_nav_bar.dart';
 import '../providers/auth_provider.dart';
 import '../providers/expense_provider.dart';
+import '../providers/notification_provider.dart';
 import '../providers/split_provider.dart';
 import '../providers/theme_provider.dart';
 import 'auth/widgets/security_verification_modal.dart';
@@ -34,12 +36,50 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final auth = Provider.of<AuthProvider>(context, listen: false);
       if (auth.isAuthenticated && !auth.isDemoUser) {
-        Provider.of<ExpenseProvider>(context, listen: false).fetchExpenses();
-        Provider.of<SplitProvider>(context, listen: false).fetchGroupsAndData(
-          currentUserId: auth.currentUser?.id,
+        unawaited(auth.validateSessionInBackground());
+        final userId = auth.currentUser?.id;
+        final expProvider = Provider.of<ExpenseProvider>(context, listen: false);
+        final splitProvider = Provider.of<SplitProvider>(context, listen: false);
+
+        if (userId != null && userId.isNotEmpty) {
+          await Future.wait([
+            if (expProvider.expenses.isEmpty) expProvider.loadFromCache(userId),
+            if (splitProvider.groups.isEmpty && splitProvider.groupExpenses.isEmpty)
+              splitProvider.loadFromCache(userId),
+          ]);
+        }
+
+        if (!mounted) return;
+        if (!expProvider.isLoading && !expProvider.isSyncing) {
+          unawaited(expProvider.fetchExpenses(userId: userId));
+        }
+        if (!splitProvider.isLoading && !splitProvider.isSyncing) {
+          unawaited(splitProvider.fetchGroupsAndData(currentUserId: userId));
+        }
+
+        // Sync FCM token & attach live foreground/tap handlers
+        final pushService = PushNotificationService();
+        unawaited(pushService.syncOnAuthenticated());
+        pushService.attachUiHandlers(
+          onForegroundMessage: () {
+            if (!mounted) return;
+            final uid = Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
+            unawaited(Provider.of<NotificationProvider>(context, listen: false).fetchNotifications());
+            unawaited(
+              Provider.of<SplitProvider>(context, listen: false).fetchGroupsAndData(
+                silent: true,
+                currentUserId: uid,
+              ),
+            );
+          },
+          onNotificationTap: (_) {
+            if (!mounted) return;
+            _onTabTapped(3); // Open SplitVault tab for split/payment alerts
+            unawaited(Provider.of<NotificationProvider>(context, listen: false).fetchNotifications());
+          },
         );
       }
     });
@@ -47,6 +87,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   @override
   void dispose() {
+    PushNotificationService().detachUiHandlers();
     WidgetsBinding.instance.removeObserver(this);
     _stopSplitVaultPolling();
     super.dispose();

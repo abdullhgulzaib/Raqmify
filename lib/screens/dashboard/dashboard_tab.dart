@@ -1,13 +1,12 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_icons.dart';
 import '../../core/services/retention_service.dart';
 import '../../core/theme/app_palette.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/raqmify_refresh_indicator.dart';
@@ -40,6 +39,7 @@ class DashboardTab extends StatefulWidget {
 
 class _DashboardTabState extends State<DashboardTab> {
   RetentionStatus? _retentionStatus;
+  bool _cacheBannerDismissed = false;
 
   @override
   void initState() {
@@ -78,9 +78,6 @@ class _DashboardTabState extends State<DashboardTab> {
     final splitProvider = Provider.of<SplitProvider>(context);
     final notifProvider = Provider.of<NotificationProvider>(context);
 
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
     final user = auth.currentUser;
     final currentUserId = user?.id ?? '';
     final isMasked = auth.isPrivacyMasked;
@@ -106,7 +103,12 @@ class _DashboardTabState extends State<DashboardTab> {
             _checkRetention();
           },
           child: ListView(
-            padding: EdgeInsets.fromLTRB(20, 14, 20, kContentBottomInset + MediaQuery.of(context).padding.bottom),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              14,
+              20,
+              kContentBottomInset + 24 + MediaQuery.of(context).padding.bottom,
+            ),
             children: [
               // 1. Header (Profile, Notification Bell with real count, Greeting, Date)
               DashboardHeader(
@@ -115,7 +117,26 @@ class _DashboardTabState extends State<DashboardTab> {
                 unreadCount: notifProvider.unreadCount,
                 onProfileTap: widget.onNavigateToSettings,
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
+
+              if ((expenseProvider.isSyncing && expenseProvider.expenses.isNotEmpty) ||
+                  (splitProvider.isSyncing &&
+                      (splitProvider.groups.isNotEmpty ||
+                          splitProvider.groupExpenses.isNotEmpty)))
+                const SyncStatusRow(),
+
+              if (!_cacheBannerDismissed &&
+                  ((expenseProvider.lastSyncFailed && expenseProvider.isFromCache) ||
+                      (splitProvider.lastSyncFailed && splitProvider.isFromCache)))
+                OfflineCacheBanner(
+                  lastSyncedAt: expenseProvider.lastSyncedAt ?? splitProvider.lastSyncedAt,
+                  onRetry: () {
+                    setState(() => _cacheBannerDismissed = false);
+                    unawaited(expenseProvider.fetchExpenses(refresh: true));
+                    unawaited(splitProvider.fetchGroupsAndData(currentUserId: currentUserId));
+                  },
+                  onDismiss: () => setState(() => _cacheBannerDismissed = true),
+                ),
 
               // 2. 60-Day Data Pruning Alert Banner (F2)
               if (_retentionStatus != null && _retentionStatus!.isApproachingPrune)
@@ -166,7 +187,7 @@ class _DashboardTabState extends State<DashboardTab> {
                     style: GoogleFonts.outfit(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: isDark ? Colors.white : AppColors.darkInk,
+                      color: palette.text,
                     ),
                   ),
                   InkWell(
@@ -178,7 +199,7 @@ class _DashboardTabState extends State<DashboardTab> {
                         style: GoogleFonts.outfit(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: isDark ? AppColors.teal : AppColors.deepEmerald,
+                          color: palette.primary,
                         ),
                       ),
                     ),
@@ -212,10 +233,10 @@ class _DashboardTabState extends State<DashboardTab> {
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: isDark ? AppColors.darkCard : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
+                      color: palette.card,
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: isDark ? AppColors.darkBorder : AppColors.borderLight,
+                        color: palette.border,
                       ),
                     ),
                     child: Row(
@@ -224,13 +245,13 @@ class _DashboardTabState extends State<DashboardTab> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF1E2B27) : AppColors.lightEmerald,
-                            borderRadius: BorderRadius.circular(12),
+                            color: palette.tealSoft,
+                            borderRadius: BorderRadius.circular(14),
                           ),
                           child: Icon(
                             AppIcons.wallet,
-                            color: isDark ? AppColors.teal : AppColors.deepEmerald,
-                            size: 20,
+                            color: palette.primary,
+                            size: 22,
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -243,7 +264,7 @@ class _DashboardTabState extends State<DashboardTab> {
                                 style: GoogleFonts.outfit(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
-                                  color: isDark ? Colors.white : AppColors.darkInk,
+                                  color: palette.text,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -253,7 +274,7 @@ class _DashboardTabState extends State<DashboardTab> {
                                 '${exp.category} • ${DateFormat('dd MMM').format(exp.date)}',
                                 style: GoogleFonts.outfit(
                                   fontSize: 12,
-                                  color: isDark ? Colors.grey[400] : AppColors.textMuted,
+                                  color: palette.secondary,
                                 ),
                               ),
                             ],
@@ -264,7 +285,7 @@ class _DashboardTabState extends State<DashboardTab> {
                           style: GoogleFonts.outfit(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w700,
-                            color: isDark ? Colors.white : AppColors.darkInk,
+                            color: palette.text,
                           ),
                         ),
                       ],

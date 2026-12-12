@@ -4,11 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_icons.dart';
 import '../../core/network/result.dart';
 import '../../core/theme/app_palette.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/pdf_generator.dart';
 import '../../core/widgets/app_empty_state.dart';
@@ -31,6 +29,7 @@ class ExpensesTab extends StatefulWidget {
 
 class _ExpensesTabState extends State<ExpensesTab> {
   final _searchController = TextEditingController();
+  bool _cacheBannerDismissed = false;
 
   final List<String> _categories = [
     'All',
@@ -134,7 +133,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
           SnackBar(
             content: Text(
               deleteResult?.failureOrNull?.message ?? provider.errorMessage ?? 'Could not delete expense',
-              style: const TextStyle(color: Colors.white),
+              style: TextStyle(color: palette.onPrimary),
             ),
             backgroundColor: palette.error,
           ),
@@ -147,15 +146,13 @@ class _ExpensesTabState extends State<ExpensesTab> {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (context) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
-        final sheetBg = isDark ? const Color(0xFF141E1C) : Colors.white;
-        final textColor = isDark ? Colors.white : AppColors.darkInk;
+      builder: (ctx) {
+        final palette = AppPalette.of(ctx);
 
         return Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: sheetBg,
+            color: palette.elevated,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: Column(
@@ -167,7 +164,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: isDark ? AppColors.darkBorder : AppColors.borderLight,
+                    color: palette.borderStrong,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -182,29 +179,32 @@ class _ExpensesTabState extends State<ExpensesTab> {
                       style: GoogleFonts.outfit(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
-                        color: textColor,
+                        color: palette.text,
                       ),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.edit_outlined, color: AppColors.deepEmerald),
+                    icon: Icon(
+                      Icons.edit_outlined,
+                      color: palette.primary,
+                    ),
                     tooltip: 'Edit Expense',
                     onPressed: () async {
                       final verified = await SecurityVerificationModal.verify(
-                        context,
+                        ctx,
                         title: 'Authorize Edit',
                         subtitle: 'Scan fingerprint or enter PIN to edit expense',
                       );
-                      if (!verified || !context.mounted) return;
-                      Navigator.pop(context);
-                      await AddExpenseBottomSheet.edit(context, exp);
+                      if (!verified || !ctx.mounted) return;
+                      Navigator.pop(ctx);
+                      await AddExpenseBottomSheet.edit(ctx, exp);
                     },
                   ),
                   IconButton(
-                    icon: const Icon(AppIcons.trash, color: AppColors.errorRed),
+                    icon: Icon(AppIcons.trash, color: palette.error),
                     tooltip: 'Delete Expense',
                     onPressed: () {
-                      Navigator.pop(context);
+                      Navigator.pop(ctx);
                       _deleteExpenseWithUndo(exp);
                     },
                   ),
@@ -216,27 +216,27 @@ class _ExpensesTabState extends State<ExpensesTab> {
                 style: GoogleFonts.outfit(
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
-                  color: isDark ? const Color(0xFF68D391) : AppColors.deepEmerald,
+                  color: palette.primary,
                 ),
               ),
               const SizedBox(height: 16),
-              Divider(color: isDark ? AppColors.darkBorder : AppColors.borderLight),
+              Divider(color: palette.border),
               const SizedBox(height: 12),
-              _buildDetailRow('Category', exp.category, isDark),
+              _buildDetailRow('Category', exp.category, palette),
               const SizedBox(height: 8),
-              _buildDetailRow('Date', DateFormat('dd MMMM yyyy, hh:mm a').format(exp.date), isDark),
+              _buildDetailRow('Date', DateFormat('dd MMMM yyyy, hh:mm a').format(exp.date), palette),
               const SizedBox(height: 8),
-              _buildDetailRow('Payment Method', exp.paymentMethod, isDark),
+              _buildDetailRow('Payment Method', exp.paymentMethod, palette),
               if (exp.notes.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                _buildDetailRow('Notes', exp.notes, isDark),
+                _buildDetailRow('Notes', exp.notes, palette),
               ],
               const SizedBox(height: 24),
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: () => Navigator.pop(ctx),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -246,16 +246,14 @@ class _ExpensesTabState extends State<ExpensesTab> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: ElevatedButton.icon(
+                    child: FilledButton.icon(
                       icon: const Icon(Icons.edit_rounded, size: 18),
                       label: Text('Edit Expense', style: GoogleFonts.outfit(fontWeight: FontWeight.w600)),
                       onPressed: () {
-                        Navigator.pop(context);
-                        AddExpenseBottomSheet.edit(context, exp);
+                        Navigator.pop(ctx);
+                        AddExpenseBottomSheet.edit(ctx, exp);
                       },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.deepEmerald,
-                        foregroundColor: Colors.white,
+                      style: FilledButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
@@ -270,20 +268,20 @@ class _ExpensesTabState extends State<ExpensesTab> {
     );
   }
 
-  Widget _buildDetailRow(String label, String value, bool isDark) {
+  Widget _buildDetailRow(String label, String value, AppPalette palette) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label,
-          style: GoogleFonts.outfit(fontSize: 14, color: AppColors.textMuted),
+          style: GoogleFonts.outfit(fontSize: 14, color: palette.secondary),
         ),
         Text(
           value,
           style: GoogleFonts.outfit(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: isDark ? Colors.white : AppColors.darkInk,
+            color: palette.text,
           ),
         ),
       ],
@@ -292,7 +290,6 @@ class _ExpensesTabState extends State<ExpensesTab> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final expenseProvider = Provider.of<ExpenseProvider>(context);
     final authProvider = Provider.of<AuthProvider>(context);
     final isMasked = authProvider.isPrivacyMasked;
@@ -309,12 +306,15 @@ class _ExpensesTabState extends State<ExpensesTab> {
           style: GoogleFonts.outfit(
             fontSize: 20,
             fontWeight: FontWeight.w700,
-            color: isDark ? Colors.white : AppColors.darkInk,
+            color: palette.text,
           ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.picture_as_pdf_outlined, color: AppColors.deepEmerald),
+            icon: Icon(
+              Icons.picture_as_pdf_outlined,
+              color: palette.primary,
+            ),
             tooltip: 'Export PDF Statement',
             onPressed: () async {
               final verified = await SecurityVerificationModal.verify(
@@ -348,12 +348,12 @@ class _ExpensesTabState extends State<ExpensesTab> {
               children: [
                 RaqmifyPrivacyMark(
                   revealed: !isMasked,
-                  size: 24,
+                  size: 28,
                 ),
                 const SizedBox(width: 6),
                 Icon(
                   isMasked ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-                  color: isMasked ? AppColors.mutedGold : AppColors.deepEmerald,
+                  color: isMasked ? palette.gold : palette.primary,
                   size: 20,
                 ),
               ],
@@ -386,12 +386,10 @@ class _ExpensesTabState extends State<ExpensesTab> {
             child: TextField(
               controller: _searchController,
               onChanged: (val) => expenseProvider.setSearchQuery(val),
-              style: TextStyle(color: isDark ? Colors.white : AppColors.darkInk),
+              style: TextStyle(color: palette.text),
               decoration: InputDecoration(
                 hintText: 'Search expenses by name or notes...',
-                prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textMuted),
-                filled: true,
-                fillColor: isDark ? const Color(0xFF1E2826) : Colors.white,
+                prefixIcon: Icon(Icons.search_rounded, color: palette.secondary),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
                         tooltip: 'Clear search',
@@ -409,11 +407,11 @@ class _ExpensesTabState extends State<ExpensesTab> {
           // 2. Category Filter Chips
           ShaderMask(
             shaderCallback: (Rect bounds) {
-              return const LinearGradient(
+              return LinearGradient(
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
-                colors: [Colors.black, Colors.black, Colors.transparent],
-                stops: [0.0, 0.90, 1.0],
+                colors: [palette.text, palette.text, Colors.transparent],
+                stops: const [0.0, 0.90, 1.0],
               ).createShader(bounds);
             },
             blendMode: BlendMode.dstIn,
@@ -432,15 +430,16 @@ class _ExpensesTabState extends State<ExpensesTab> {
                       onSelected: (selected) {
                         expenseProvider.setSelectedCategory(selected ? cat : 'All');
                       },
-                      selectedColor: AppColors.deepEmerald,
+                      selectedColor: palette.primary,
+                      checkmarkColor: palette.onPrimary,
                       labelStyle: GoogleFonts.outfit(
-                        color: isSelected ? Colors.white : (isDark ? Colors.white70 : AppColors.darkInk),
+                        color: isSelected ? palette.onPrimary : palette.text,
                         fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                         fontSize: 13,
                       ),
-                      backgroundColor: isDark ? const Color(0xFF1E2826) : Colors.white,
+                      backgroundColor: palette.card,
                       side: BorderSide(
-                        color: isSelected ? AppColors.deepEmerald : (isDark ? AppColors.darkBorder : AppColors.borderLight),
+                        color: isSelected ? palette.primary : palette.border,
                       ),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
@@ -451,6 +450,25 @@ class _ExpensesTabState extends State<ExpensesTab> {
           ),
 
           // 3. Filter Summary Bar
+          if (expenseProvider.isSyncing && expenseProvider.expenses.isNotEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20),
+              child: Align(alignment: Alignment.centerLeft, child: SyncStatusRow()),
+            ),
+          if (!_cacheBannerDismissed &&
+              expenseProvider.lastSyncFailed &&
+              expenseProvider.isFromCache)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: OfflineCacheBanner(
+                lastSyncedAt: expenseProvider.lastSyncedAt,
+                onRetry: () {
+                  setState(() => _cacheBannerDismissed = false);
+                  unawaited(expenseProvider.fetchExpenses(refresh: true));
+                },
+                onDismiss: () => setState(() => _cacheBannerDismissed = true),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             child: Row(
@@ -464,7 +482,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
                     style: GoogleFonts.outfit(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textMuted,
+                      color: palette.secondary,
                     ),
                   ),
                 ),
@@ -474,7 +492,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
                   style: GoogleFonts.outfit(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: isDark ? const Color(0xFF68D391) : AppColors.deepEmerald,
+                    color: palette.primary,
                   ),
                 ),
               ],
@@ -548,10 +566,10 @@ class _ExpensesTabState extends State<ExpensesTab> {
                                 alignment: Alignment.centerRight,
                                 padding: const EdgeInsets.only(right: 20),
                                 decoration: BoxDecoration(
-                                  color: AppColors.errorRed,
-                                  borderRadius: BorderRadius.circular(18),
+                                  color: palette.error,
+                                  borderRadius: BorderRadius.circular(20),
                                 ),
-                                child: const Icon(AppIcons.trash, color: Colors.white),
+                                child: Icon(AppIcons.trash, color: palette.onPrimary),
                               ),
                               onDismissed: (_) {
                                 expenseProvider.deleteExpense(exp.id);
@@ -586,16 +604,16 @@ class _ExpensesTabState extends State<ExpensesTab> {
                               },
                               child: InkWell(
                                 onTap: () => _showExpenseDetail(exp, isMasked),
-                                borderRadius: BorderRadius.circular(18),
+                                borderRadius: BorderRadius.circular(20),
                                 child: Container(
                                   padding: const EdgeInsets.all(14),
                                   decoration: BoxDecoration(
-                                    color: isDark ? const Color(0xFF1E2826) : Colors.white,
-                                    borderRadius: BorderRadius.circular(18),
+                                    color: palette.card,
+                                    borderRadius: BorderRadius.circular(20),
                                     border: Border.all(
                                       color: isSyncFailed
-                                          ? AppColors.errorRed.withValues(alpha: 0.4)
-                                          : (isDark ? AppColors.darkBorder : AppColors.borderLight),
+                                          ? palette.error.withValues(alpha: 0.45)
+                                          : palette.border,
                                     ),
                                   ),
                                   child: Row(
@@ -604,12 +622,12 @@ class _ExpensesTabState extends State<ExpensesTab> {
                                         width: 44,
                                         height: 44,
                                         decoration: BoxDecoration(
-                                          color: isDark ? const Color(0xFF1A3831) : AppColors.surfaceSubtle,
+                                          color: palette.tealSoft,
                                           borderRadius: BorderRadius.circular(14),
                                         ),
                                         child: Icon(
                                           _getCategoryIcon(exp.category),
-                                          color: AppColors.deepEmerald,
+                                          color: palette.primary,
                                           size: 22,
                                         ),
                                       ),
@@ -625,7 +643,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
                                               style: GoogleFonts.outfit(
                                                 fontSize: 15,
                                                 fontWeight: FontWeight.w600,
-                                                color: isDark ? Colors.white : AppColors.darkInk,
+                                                color: palette.text,
                                               ),
                                             ),
                                             const SizedBox(height: 4),
@@ -635,14 +653,14 @@ class _ExpensesTabState extends State<ExpensesTab> {
                                                   DateFormat('dd MMM yyyy').format(exp.date),
                                                   style: GoogleFonts.outfit(
                                                     fontSize: 12,
-                                                    color: AppColors.textMuted,
+                                                    color: palette.secondary,
                                                   ),
                                                 ),
                                                 const SizedBox(width: 6),
                                                 Container(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                                   decoration: BoxDecoration(
-                                                    color: isDark ? const Color(0xFF162421) : AppColors.surfaceSubtle,
+                                                    color: palette.inputFill,
                                                     borderRadius: BorderRadius.circular(6),
                                                   ),
                                                   child: Text(
@@ -650,7 +668,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
                                                     style: GoogleFonts.outfit(
                                                       fontSize: 12,
                                                       fontWeight: FontWeight.w500,
-                                                      color: isDark ? Colors.white70 : AppColors.darkInk,
+                                                      color: palette.secondary,
                                                     ),
                                                   ),
                                                 ),
@@ -670,20 +688,20 @@ class _ExpensesTabState extends State<ExpensesTab> {
                                                     child: Container(
                                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                       decoration: BoxDecoration(
-                                                        color: AppColors.errorRed.withValues(alpha: 0.12),
+                                                        color: palette.error.withValues(alpha: 0.14),
                                                         borderRadius: BorderRadius.circular(6),
                                                       ),
                                                       child: Row(
                                                         mainAxisSize: MainAxisSize.min,
                                                         children: [
-                                                          const Icon(Icons.sync_problem_rounded, size: 12, color: AppColors.errorRed),
+                                                          Icon(Icons.sync_problem_rounded, size: 12, color: palette.error),
                                                           const SizedBox(width: 3),
                                                           Text(
                                                             'Retry',
                                                             style: GoogleFonts.outfit(
                                                               fontSize: 12,
                                                               fontWeight: FontWeight.w700,
-                                                              color: AppColors.errorRed,
+                                                              color: palette.error,
                                                             ),
                                                           ),
                                                         ],
@@ -692,7 +710,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
                                                   ),
                                                 ] else if (isSyncPending) ...[
                                                   const SizedBox(width: 6),
-                                                  const Icon(AppIcons.time, size: 12, color: AppColors.pendingOrange),
+                                                  Icon(AppIcons.time, size: 12, color: palette.gold),
                                                 ],
                                               ],
                                             ),
@@ -704,7 +722,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
                                         style: GoogleFonts.outfit(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w700,
-                                          color: isDark ? Colors.white : AppColors.darkInk,
+                                          color: palette.text,
                                         ),
                                       ),
                                     ],

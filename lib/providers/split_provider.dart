@@ -8,6 +8,7 @@ import '../core/logic/netting_calculator.dart';
 import '../core/network/api_client.dart';
 import '../core/network/app_failure.dart';
 import '../core/network/result.dart';
+import '../core/storage/local_cache.dart';
 import '../dev/demo_data.dart';
 import '../models/group_model.dart';
 import '../models/net_settlement_model.dart';
@@ -39,6 +40,11 @@ class SplitProvider extends ChangeNotifier {
   final Set<String> _deletedGroupIds = {};
   final Set<String> _deletedExpenseIds = {};
   bool _isLoading = false;
+  bool _isSyncing = false;
+  bool _isFromCache = false;
+  bool _lastSyncFailed = false;
+  DateTime? _lastSyncedAt;
+  String? _activeUserId;
   String? _errorMessage;
 
   List<GroupModel> get groups => _groups;
@@ -48,6 +54,10 @@ class SplitProvider extends ChangeNotifier {
   List<SettlementModel> get pendingSettlementsToVerify => _pendingSettlementsToVerify;
   List<SettlementModel> get pendingSettlementsSubmitted => _pendingSettlementsSubmitted;
   bool get isLoading => _isLoading;
+  bool get isSyncing => _isSyncing;
+  bool get isFromCache => _isFromCache;
+  bool get lastSyncFailed => _lastSyncFailed;
+  DateTime? get lastSyncedAt => _lastSyncedAt;
   String? get errorMessage => _errorMessage;
 
   double get totalSharedSpend =>
@@ -72,6 +82,11 @@ class SplitProvider extends ChangeNotifier {
     _pendingSettlementsSubmitted = [];
     _deletedGroupIds.clear();
     _deletedExpenseIds.clear();
+    _isSyncing = false;
+    _isFromCache = false;
+    _lastSyncFailed = false;
+    _lastSyncedAt = null;
+    _activeUserId = null;
     _errorMessage = null;
     notifyListeners();
   }
@@ -125,59 +140,94 @@ class SplitProvider extends ChangeNotifier {
     return list;
   }
 
+  /// Loads cached SplitVault summary immediately without setting isLoading (S4).
+  Future<void> loadFromCache(String userId) async {
+    if (userId.trim().isEmpty) return;
+    _activeUserId = userId;
+    try {
+      final cached = await LocalCache.read(userId, 'summary');
+      if (cached == null) return;
+      final data = cached['data'];
+      if (data is Map) {
+        _applySummaryPayload(Map<String, dynamic>.from(data));
+        _isFromCache = true;
+        _lastSyncFailed = false;
+        _lastSyncedAt = DateTime.tryParse(cached['savedAt']?.toString() ?? '');
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  void _applySummaryPayload(Map<String, dynamic> data) {
+    final rawGroups = ((data['groups'] ?? data['data']?['groups']) as List<dynamic>? ?? []);
+    _groups = rawGroups
+        .map((g) => GroupModel.fromJson(g as Map<String, dynamic>))
+        .where((g) => !_deletedGroupIds.contains(g.id))
+        .toList();
+
+    // Support both 'expenses' and 'allExpenses' keys from backend response
+    final rawExpenses = ((data['expenses'] ??
+            data['allExpenses'] ??
+            data['data']?['expenses'] ??
+            data['data']?['allExpenses']) as List<dynamic>? ??
+        []);
+    _groupExpenses = rawExpenses
+        .map((e) => SplitExpenseModel.fromJson(e as Map<String, dynamic>))
+        .where((e) => !_deletedExpenseIds.contains(e.id) && !_deletedGroupIds.contains(e.groupId))
+        .toList();
+
+    final rawNetSettlements = ((data['netSettlements'] ?? data['data']?['netSettlements']) as List<dynamic>? ?? []);
+    _netSettlements = rawNetSettlements
+        .whereType<Map<String, dynamic>>()
+        .map((s) => NetSettlementModel.fromJson(s))
+        .toList();
+
+    final rawSettlements = ((data['settlements'] ?? data['data']?['settlements']) as List<dynamic>? ?? []);
+    _settlements = rawSettlements
+        .whereType<Map<String, dynamic>>()
+        .map((s) => SettlementModel.fromJson(s))
+        .toList();
+
+    final rawPendingVerify = ((data['pendingSettlementsToVerify'] ?? data['data']?['pendingSettlementsToVerify']) as List<dynamic>? ?? []);
+    _pendingSettlementsToVerify = rawPendingVerify
+        .whereType<Map<String, dynamic>>()
+        .map((s) => SettlementModel.fromJson(s))
+        .toList();
+
+    final rawPendingSubmitted = ((data['pendingSettlementsSubmitted'] ?? data['data']?['pendingSettlementsSubmitted']) as List<dynamic>? ?? []);
+    _pendingSettlementsSubmitted = rawPendingSubmitted
+        .whereType<Map<String, dynamic>>()
+        .map((s) => SettlementModel.fromJson(s))
+        .toList();
+  }
+
   // Fetch full SplitVault summary & groups from API
   Future<void> fetchGroupsAndData({bool silent = false, String? currentUserId}) async {
-    if (!silent) {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
+    if (currentUserId != null && currentUserId.isNotEmpty) {
+      _activeUserId = currentUserId;
     }
+    final effectiveUserId = (currentUserId != null && currentUserId.isNotEmpty)
+        ? currentUserId
+        : _activeUserId;
+
+    if (!silent && _groups.isEmpty && _groupExpenses.isEmpty) {
+      _isLoading = true;
+    }
+    _isSyncing = true;
+    _errorMessage = null;
+    notifyListeners();
 
     try {
       final res = await _apiClient.get(ApiConstants.splitVaultSummary);
       if (res.data != null) {
-        final data = res.data is Map<String, dynamic> ? res.data : <String, dynamic>{};
-
-        final rawGroups = ((data['groups'] ?? data['data']?['groups']) as List<dynamic>? ?? []);
-        _groups = rawGroups
-            .map((g) => GroupModel.fromJson(g as Map<String, dynamic>))
-            .where((g) => !_deletedGroupIds.contains(g.id))
-            .toList();
-
-        // Support both 'expenses' and 'allExpenses' keys from backend response
-        final rawExpenses = ((data['expenses'] ??
-                data['allExpenses'] ??
-                data['data']?['expenses'] ??
-                data['data']?['allExpenses']) as List<dynamic>? ??
-            []);
-        _groupExpenses = rawExpenses
-            .map((e) => SplitExpenseModel.fromJson(e as Map<String, dynamic>))
-            .where((e) => !_deletedExpenseIds.contains(e.id) && !_deletedGroupIds.contains(e.groupId))
-            .toList();
-
-        final rawNetSettlements = ((data['netSettlements'] ?? data['data']?['netSettlements']) as List<dynamic>? ?? []);
-        _netSettlements = rawNetSettlements
-            .whereType<Map<String, dynamic>>()
-            .map((s) => NetSettlementModel.fromJson(s))
-            .toList();
-
-        final rawSettlements = ((data['settlements'] ?? data['data']?['settlements']) as List<dynamic>? ?? []);
-        _settlements = rawSettlements
-            .whereType<Map<String, dynamic>>()
-            .map((s) => SettlementModel.fromJson(s))
-            .toList();
-
-        final rawPendingVerify = ((data['pendingSettlementsToVerify'] ?? data['data']?['pendingSettlementsToVerify']) as List<dynamic>? ?? []);
-        _pendingSettlementsToVerify = rawPendingVerify
-            .whereType<Map<String, dynamic>>()
-            .map((s) => SettlementModel.fromJson(s))
-            .toList();
-
-        final rawPendingSubmitted = ((data['pendingSettlementsSubmitted'] ?? data['data']?['pendingSettlementsSubmitted']) as List<dynamic>? ?? []);
-        _pendingSettlementsSubmitted = rawPendingSubmitted
-            .whereType<Map<String, dynamic>>()
-            .map((s) => SettlementModel.fromJson(s))
-            .toList();
+        final data = res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : <String, dynamic>{};
+        _applySummaryPayload(data);
+        if (effectiveUserId != null && effectiveUserId.isNotEmpty) {
+          unawaited(LocalCache.write(effectiveUserId, 'summary', data));
+        }
+        _isFromCache = false;
+        _lastSyncFailed = false;
+        _lastSyncedAt = DateTime.now();
 
         // Debug logging in debug mode only (D3)
         if (kDebugMode) {
@@ -195,10 +245,10 @@ class SplitProvider extends ChangeNotifier {
     } catch (e) {
       final failure = AppFailure.fromException(e);
       _errorMessage = failure.message;
+      _lastSyncFailed = true;
     } finally {
-      if (!silent) {
-        _isLoading = false;
-      }
+      _isLoading = false;
+      _isSyncing = false;
       notifyListeners();
     }
   }
@@ -282,6 +332,10 @@ class SplitProvider extends ChangeNotifier {
       await _apiClient.post(
         '${ApiConstants.groupExpenses}/$expenseId/splits/$userId/proof',
         data: postData,
+        options: Options(
+          sendTimeout: const Duration(seconds: 45),
+          receiveTimeout: const Duration(seconds: 45),
+        ),
       );
 
       for (int i = 0; i < _groupExpenses.length; i++) {
@@ -396,6 +450,10 @@ class SplitProvider extends ChangeNotifier {
       final res = await _apiClient.post(
         ApiConstants.settlements,
         data: payload,
+        options: Options(
+          sendTimeout: const Duration(seconds: 45),
+          receiveTimeout: const Duration(seconds: 45),
+        ),
       );
 
       final rawData = res.data is Map ? res.data['settlement'] ?? res.data : <String, dynamic>{};

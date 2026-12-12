@@ -3,10 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_icons.dart';
 import '../../../core/network/result.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/app_empty_state.dart';
@@ -116,10 +114,14 @@ class _SplitActivityTabViewState extends State<SplitActivityTabView> {
           ),
         );
       } else {
+        final palette = AppPalette.of(context);
         messenger.showSnackBar(
           SnackBar(
-            content: Text(deleteResult?.failureOrNull?.message ?? provider.errorMessage ?? 'Could not delete expense'),
-            backgroundColor: AppColors.errorRed,
+            content: Text(
+              deleteResult?.failureOrNull?.message ?? provider.errorMessage ?? 'Could not delete expense',
+              style: TextStyle(color: palette.onPrimary),
+            ),
+            backgroundColor: palette.error,
           ),
         );
       }
@@ -129,7 +131,6 @@ class _SplitActivityTabViewState extends State<SplitActivityTabView> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final splitProvider = widget.splitProvider;
     final groups = splitProvider.groups;
     final expenses = splitProvider.getExpensesForGroup(_selectedGroupId);
@@ -138,7 +139,12 @@ class _SplitActivityTabViewState extends State<SplitActivityTabView> {
       onRefresh: () => splitProvider.fetchGroupsAndData(),
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(20, 16, 20, kContentBottomInset + MediaQuery.of(context).padding.bottom),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          16,
+          20,
+          kContentBottomInset + 24 + MediaQuery.of(context).padding.bottom,
+        ),
         child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -198,6 +204,7 @@ class _SplitActivityTabViewState extends State<SplitActivityTabView> {
           // Expenses List or Empty State or Skeleton
           if (widget.splitProvider.isLoading && expenses.isEmpty)
             ListView.separated(
+              padding: EdgeInsets.zero,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: 5,
@@ -214,6 +221,7 @@ class _SplitActivityTabViewState extends State<SplitActivityTabView> {
             )
           else
             ListView.separated(
+              padding: EdgeInsets.zero,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: expenses.length,
@@ -243,7 +251,7 @@ class _SplitActivityTabViewState extends State<SplitActivityTabView> {
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                        color: palette.scrim.withValues(alpha: 0.14),
                         blurRadius: 8,
                         offset: const Offset(0, 3),
                       ),
@@ -266,7 +274,7 @@ class _SplitActivityTabViewState extends State<SplitActivityTabView> {
                               Container(
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: palette.primary.withValues(alpha: 0.12),
+                                  color: palette.tealSoft,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Icon(
@@ -330,155 +338,156 @@ class _SplitActivityTabViewState extends State<SplitActivityTabView> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              if (expense.notes.isNotEmpty) ...[
+                                if (expense.notes.isNotEmpty) ...[
+                                  Text(
+                                    'Note: ${expense.notes}',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 12,
+                                      fontStyle: FontStyle.italic,
+                                      color: palette.secondary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                ],
                                 Text(
-                                  'Note: ${expense.notes}',
+                                  'Split Breakdown (${expense.splitType})',
                                   style: GoogleFonts.outfit(
                                     fontSize: 12,
-                                    fontStyle: FontStyle.italic,
-                                    color: AppColors.textMuted,
+                                    fontWeight: FontWeight.w700,
+                                    color: palette.secondary,
                                   ),
                                 ),
-                                const SizedBox(height: 10),
-                              ],
-                              Text(
-                                'Split Breakdown (${expense.splitType})',
-                                style: GoogleFonts.outfit(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              ...expense.splits.map((s) {
-                                final isUserShare = s.userId == widget.currentUserId;
-                                final canSubmitProof = isUserShare && !isPayer && s.status == 'Unpaid';
-                                final canReviewProof = isPayer && !isUserShare && s.status == 'UnderReview';
+                                const SizedBox(height: 8),
+                                ...expense.splits.map((s) {
+                                  final isUserShare = s.userId == widget.currentUserId;
+                                  final canSubmitProof = isUserShare && !isPayer && s.status == 'Unpaid';
+                                  final canReviewProof = isPayer && !isUserShare && s.status == 'UnderReview';
 
-                                return Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 6),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 6),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    isUserShare ? '${s.name} (You)' : s.name,
+                                                    style: GoogleFonts.outfit(
+                                                      fontSize: 13,
+                                                      fontWeight: isUserShare ? FontWeight.w700 : FontWeight.w500,
+                                                      color: palette.text,
+                                                    ),
+                                                  ),
+                                                  if (s.proofTid != null && s.proofTid!.isNotEmpty)
+                                                    Text(
+                                                      'TID: ${s.proofTid}',
+                                                      style: GoogleFonts.outfit(
+                                                        fontSize: 12,
+                                                        color: palette.goldText,
+                                                        fontWeight: FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
+                                            Row(
                                               children: [
                                                 Text(
-                                                  isUserShare ? '${s.name} (You)' : s.name,
+                                                  CurrencyFormatter.format(s.amount, isMasked: widget.isMasked),
                                                   style: GoogleFonts.outfit(
                                                     fontSize: 13,
-                                                    fontWeight: isUserShare ? FontWeight.w700 : FontWeight.w500,
+                                                    fontWeight: FontWeight.w700,
                                                     color: palette.text,
                                                   ),
                                                 ),
-                                                if (s.proofTid != null && s.proofTid!.isNotEmpty)
-                                                  Text(
-                                                    'TID: ${s.proofTid}',
-                                                    style: GoogleFonts.outfit(
-                                                      fontSize: 12,
-                                                      color: AppColors.pendingOrange,
-                                                      fontWeight: FontWeight.w600,
-                                                    ),
-                                                  ),
+                                                const SizedBox(width: 8),
+                                                StatusChip.fromStatus(s.status, compact: true),
                                               ],
                                             ),
-                                          ),
-                                          Row(
-                                            children: [
-                                              Text(
-                                                CurrencyFormatter.format(s.amount, isMasked: widget.isMasked),
-                                                style: GoogleFonts.outfit(
-                                                  fontSize: 13,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: palette.text,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              StatusChip.fromStatus(s.status, compact: true),
-                                            ],
+                                          ],
+                                        ),
+                                        if (canSubmitProof || canReviewProof) ...[
+                                          const SizedBox(height: 4),
+                                          Align(
+                                            alignment: Alignment.centerRight,
+                                            child: canSubmitProof
+                                                ? InkWell(
+                                                    onTap: () {
+                                                      SettlementProofModal.showSubmitProof(
+                                                        context: context,
+                                                        expenseId: expense.id,
+                                                        expenseTitle: expense.title,
+                                                        creditorName: expense.paidByName,
+                                                        amount: s.amount,
+                                                        userId: widget.currentUserId,
+                                                      );
+                                                    },
+                                                    borderRadius: BorderRadius.circular(6),
+                                                    child: Container(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                                      decoration: BoxDecoration(
+                                                        color: palette.tealSoft,
+                                                        borderRadius: BorderRadius.circular(6),
+                                                      ),
+                                                      child: Text(
+                                                        'Submit Proof TID',
+                                                        style: GoogleFonts.outfit(
+                                                          fontSize: 12,
+                                                          fontWeight: FontWeight.w700,
+                                                          color: palette.primary,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  )
+                                                : InkWell(
+                                                    onTap: () {
+                                                      SettlementProofModal.showReviewProof(
+                                                        context: context,
+                                                        expense: expense,
+                                                        share: s,
+                                                      );
+                                                    },
+                                                    borderRadius: BorderRadius.circular(6),
+                                                    child: Container(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                                      decoration: BoxDecoration(
+                                                        color: palette.goldSoft,
+                                                        border: Border.all(color: palette.goldBorder),
+                                                        borderRadius: BorderRadius.circular(6),
+                                                      ),
+                                                      child: Text(
+                                                        'Review Proof',
+                                                        style: GoogleFonts.outfit(
+                                                          fontSize: 12,
+                                                          fontWeight: FontWeight.w700,
+                                                          color: palette.goldText,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
                                           ),
                                         ],
-                                      ),
-                                      if (canSubmitProof || canReviewProof) ...[
-                                        const SizedBox(height: 4),
-                                        Align(
-                                          alignment: Alignment.centerRight,
-                                          child: canSubmitProof
-                                              ? InkWell(
-                                                  onTap: () {
-                                                    SettlementProofModal.showSubmitProof(
-                                                      context: context,
-                                                      expenseId: expense.id,
-                                                      expenseTitle: expense.title,
-                                                      creditorName: expense.paidByName,
-                                                      amount: s.amount,
-                                                      userId: widget.currentUserId,
-                                                    );
-                                                  },
-                                                  borderRadius: BorderRadius.circular(6),
-                                                  child: Container(
-                                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                                    decoration: BoxDecoration(
-                                                      color: AppColors.deepEmerald.withValues(alpha: 0.1),
-                                                      borderRadius: BorderRadius.circular(6),
-                                                    ),
-                                                    child: Text(
-                                                      'Submit Proof TID',
-                                                      style: GoogleFonts.outfit(
-                                                        fontSize: 12,
-                                                        fontWeight: FontWeight.w700,
-                                                        color: AppColors.deepEmerald,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                )
-                                              : InkWell(
-                                                  onTap: () {
-                                                    SettlementProofModal.showReviewProof(
-                                                      context: context,
-                                                      expense: expense,
-                                                      share: s,
-                                                    );
-                                                  },
-                                                  borderRadius: BorderRadius.circular(6),
-                                                  child: Container(
-                                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                                    decoration: BoxDecoration(
-                                                      color: AppColors.pendingOrange.withValues(alpha: 0.15),
-                                                      borderRadius: BorderRadius.circular(6),
-                                                    ),
-                                                    child: Text(
-                                                      'Review Proof',
-                                                      style: GoogleFonts.outfit(
-                                                        fontSize: 12,
-                                                        fontWeight: FontWeight.w700,
-                                                        color: AppColors.pendingOrange,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                        ),
                                       ],
-                                    ],
-                                  ),
-                                );
-                              }),
-                              const SizedBox(height: 12),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton.icon(
-                                  onPressed: () => _deleteExpenseWithUndo(expense),
-                                  icon: const Icon(AppIcons.trash, size: 14, color: AppColors.errorRed),
-                                  label: const Text(
-                                    'Delete Expense',
-                                    style: TextStyle(color: AppColors.errorRed, fontSize: 12),
+                                    ),
+                                  );
+                                }),
+                                const SizedBox(height: 12),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    onPressed: () => _deleteExpenseWithUndo(expense),
+                                    icon: Icon(AppIcons.trash, size: 14, color: palette.error),
+                                    label: Text(
+                                      'Delete Expense',
+                                      style: TextStyle(color: palette.error, fontSize: 12),
+                                    ),
                                   ),
                                 ),
-                              ),
                             ],
                           ),
                         ),

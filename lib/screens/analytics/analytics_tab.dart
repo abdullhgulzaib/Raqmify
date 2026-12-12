@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_palette.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/raqmify_motion.dart';
@@ -30,8 +29,12 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
     final analyticsProvider = Provider.of<AnalyticsProvider>(context);
     final authProvider = Provider.of<AuthProvider>(context);
     final isMasked = authProvider.isPrivacyMasked;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final breakdown = analyticsProvider.getCategoryBreakdown(expenseProvider.expenses);
+    final breakdown = analyticsProvider.getCategoryBreakdown(
+      expenseProvider.expenses,
+      dark: isDark,
+    );
     final totalSpend = expenseProvider.currentMonthTotal;
 
     final palette = AppPalette.of(context);
@@ -55,7 +58,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
               children: [
                 RaqmifyPrivacyMark(
                   revealed: !isMasked,
-                  size: 24,
+                  size: 28,
                 ),
                 const SizedBox(width: 6),
                 Icon(
@@ -218,7 +221,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: palette.primary.withValues(alpha: 0.12),
+                              color: palette.tealSoft,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Icon(
@@ -270,6 +273,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                   const SizedBox(height: 12),
 
                   ListView.separated(
+                    padding: EdgeInsets.zero,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: breakdown.length,

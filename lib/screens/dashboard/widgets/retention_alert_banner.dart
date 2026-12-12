@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/constants/app_icons.dart';
 import '../../../core/services/retention_service.dart';
@@ -27,17 +26,16 @@ class RetentionAlertBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!status.isApproachingPrune) return const SizedBox.shrink();
 
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final palette = AppPalette.of(context);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF2E1A1A) : const Color(0xFFFEF2F2),
+        color: palette.goldSoft,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? const Color(0xFF5C2626) : const Color(0xFFFECACA),
+          color: palette.goldBorder,
           width: 1.2,
         ),
       ),
@@ -46,7 +44,7 @@ class RetentionAlertBanner extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(AppIcons.warning, color: AppColors.errorRed, size: 20),
+              Icon(AppIcons.warning, color: palette.gold, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -54,14 +52,14 @@ class RetentionAlertBanner extends StatelessWidget {
                   style: GoogleFonts.outfit(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: isDark ? Colors.white : const Color(0xFF991B1B),
+                    color: palette.goldText,
                   ),
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColors.errorRed.withValues(alpha: 0.15),
+                  color: palette.gold.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -69,7 +67,7 @@ class RetentionAlertBanner extends StatelessWidget {
                   style: GoogleFonts.outfit(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.errorRed,
+                    color: palette.goldText,
                   ),
                 ),
               ),
@@ -77,7 +75,7 @@ class RetentionAlertBanner extends StatelessWidget {
                 const SizedBox(width: 4),
                 IconButton(
                   icon: const Icon(Icons.close_rounded, size: 18),
-                  color: isDark ? Colors.white70 : const Color(0xFF991B1B),
+                  color: palette.goldText,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                   tooltip: 'Dismiss alert',
@@ -91,14 +89,14 @@ class RetentionAlertBanner extends StatelessWidget {
             '${status.affectedRecordCount} records will be archived soon under the 60-day university lab retention policy.',
             style: GoogleFonts.outfit(
               fontSize: 12.5,
-              color: isDark ? Colors.grey[300] : const Color(0xFF7F1D1D),
+              color: palette.text,
               height: 1.3,
             ),
           ),
           const SizedBox(height: 12),
           SizedBox(
             height: 36,
-            child: ElevatedButton.icon(
+            child: FilledButton.icon(
               onPressed: () {
                 PdfStatementGenerator.printOrShareStatement(
                   userName: userName,
@@ -107,7 +105,6 @@ class RetentionAlertBanner extends StatelessWidget {
                   periodName: 'Retention Backup (Past 60 Days)',
                 );
                 onDismiss?.call();
-                final palette = AppPalette.of(context);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
@@ -125,9 +122,7 @@ class RetentionAlertBanner extends StatelessWidget {
               },
               icon: const Icon(AppIcons.download, size: 16),
               label: const Text('Download PDF Statement'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.errorRed,
-                foregroundColor: Colors.white,
+              style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 textStyle: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.w600),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
