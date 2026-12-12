@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +10,7 @@ import '../../../core/network/result.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/app_empty_state.dart';
+import '../../../core/widgets/confirm_delete_sheet.dart';
 import '../../../core/widgets/raqmify_action.dart';
 import '../../../core/widgets/raqmify_refresh_indicator.dart';
 import '../../../core/widgets/skeleton.dart';
@@ -23,6 +26,7 @@ class SplitActivityTabView extends StatefulWidget {
   final String currentUserId;
   final bool isMasked;
   final VoidCallback onCreateExpense;
+  final Future<bool> Function(BuildContext)? verifyDeletionOverride;
 
   const SplitActivityTabView({
     super.key,
@@ -30,6 +34,7 @@ class SplitActivityTabView extends StatefulWidget {
     required this.currentUserId,
     required this.isMasked,
     required this.onCreateExpense,
+    this.verifyDeletionOverride,
   });
 
   @override
@@ -60,14 +65,26 @@ class _SplitActivityTabViewState extends State<SplitActivityTabView> {
     }
   }
 
-  void _deleteExpenseWithUndo(SplitExpenseModel expense) async {
-    final verified = await SecurityVerificationModal.verify(
+  Future<bool> _confirmTwoStepDelete(SplitExpenseModel expense) async {
+    final confirmed = await showConfirmDeleteSheet(
+      context,
+      title: expense.title,
+      subtitle: 'This removes the shared expense for everyone in the group.',
+      amountText: CurrencyFormatter.format(expense.totalAmount, isMasked: widget.isMasked),
+    );
+    if (!confirmed || !mounted) return false;
+
+    if (widget.verifyDeletionOverride != null) {
+      return await widget.verifyDeletionOverride!(context);
+    }
+    return await SecurityVerificationModal.verify(
       context,
       title: 'Authorize Expense Deletion',
       subtitle: 'Scan fingerprint or enter PIN to delete shared expense',
     );
-    if (!verified || !mounted) return;
+  }
 
+  Future<void> _performDeleteWithUndo(SplitExpenseModel expense) async {
     final provider = widget.splitProvider;
     Result<void>? deleteResult;
     final ok = await runWithRise(
@@ -84,8 +101,10 @@ class _SplitActivityTabViewState extends State<SplitActivityTabView> {
       final messenger = ScaffoldMessenger.of(context);
       messenger.clearSnackBars();
       if (ok) {
-        // Refresh personal expenses list and dashboard
-        unawaited(Provider.of<ExpenseProvider>(context, listen: false).fetchExpenses());
+        // Refresh personal expenses list and dashboard if provider is mounted
+        try {
+          unawaited(Provider.of<ExpenseProvider>(context, listen: false).fetchExpenses());
+        } catch (_) {}
 
         final palette = AppPalette.of(context);
         messenger.showSnackBar(
@@ -126,6 +145,12 @@ class _SplitActivityTabViewState extends State<SplitActivityTabView> {
         );
       }
     }
+  }
+
+  void _deleteExpenseWithUndo(SplitExpenseModel expense) async {
+    final ok = await _confirmTwoStepDelete(expense);
+    if (!ok || !mounted) return;
+    await _performDeleteWithUndo(expense);
   }
 
   @override
@@ -229,20 +254,10 @@ class _SplitActivityTabViewState extends State<SplitActivityTabView> {
               itemBuilder: (ctx, idx) {
                 final expense = expenses[idx];
                 final isExpanded = _expandedExpenses[expense.id] ?? false;
-                final isPayer = expense.paidByUserId == widget.currentUserId;
+                final isPayer = expense.isCreatedBy(widget.currentUserId);
+                final canDelete = isPayer && !expense.hasPayments;
 
-                return AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity: animation,
-                    child: SizeTransition(
-                      sizeFactor: animation,
-                      child: child,
-                    ),
-                  ),
-                  child: KeyedSubtree(
-                    key: ValueKey(expense.id),
-                    child: Container(
+                final expenseCard = Container(
                   decoration: BoxDecoration(
                     color: palette.card,
                     borderRadius: BorderRadius.circular(16),
@@ -360,7 +375,11 @@ class _SplitActivityTabViewState extends State<SplitActivityTabView> {
                                 const SizedBox(height: 8),
                                 ...expense.splits.map((s) {
                                   final isUserShare = s.userId == widget.currentUserId;
-                                  final canSubmitProof = isUserShare && !isPayer && s.status == 'Unpaid';
+                                  final hasPartialPaid = s.paidAmount > 0 || s.status == 'PartiallyPaid';
+                                  final canSubmitProof =
+                                      isUserShare && !isPayer && s.status == 'Unpaid' && !hasPartialPaid;
+                                  final showUseSettleBalance =
+                                      isUserShare && !isPayer && hasPartialPaid && s.status != 'Verified';
                                   final canReviewProof = isPayer && !isUserShare && s.status == 'UnderReview';
 
                                   return Padding(
@@ -411,11 +430,28 @@ class _SplitActivityTabViewState extends State<SplitActivityTabView> {
                                             ),
                                           ],
                                         ),
-                                        if (canSubmitProof || canReviewProof) ...[
+                                        if (canSubmitProof || canReviewProof || showUseSettleBalance) ...[
                                           const SizedBox(height: 4),
                                           Align(
                                             alignment: Alignment.centerRight,
-                                            child: canSubmitProof
+                                            child: showUseSettleBalance
+                                                ? Container(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                                    decoration: BoxDecoration(
+                                                      color: palette.goldSoft,
+                                                      border: Border.all(color: palette.goldBorder),
+                                                      borderRadius: BorderRadius.circular(6),
+                                                    ),
+                                                    child: Text(
+                                                      'Use Settle Balance',
+                                                      style: GoogleFonts.outfit(
+                                                        fontSize: 12,
+                                                        fontWeight: FontWeight.w700,
+                                                        color: palette.goldText,
+                                                      ),
+                                                    ),
+                                                  )
+                                                : canSubmitProof
                                                 ? InkWell(
                                                     onTap: () {
                                                       SettlementProofModal.showSubmitProof(
@@ -477,26 +513,129 @@ class _SplitActivityTabViewState extends State<SplitActivityTabView> {
                                   );
                                 }),
                                 const SizedBox(height: 12),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton.icon(
-                                    onPressed: () => _deleteExpenseWithUndo(expense),
-                                    icon: Icon(AppIcons.trash, size: 14, color: palette.error),
-                                    label: Text(
-                                      'Delete Expense',
-                                      style: TextStyle(color: palette.error, fontSize: 12),
-                                    ),
+                                if (isPayer)
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      if (expense.hasPayments)
+                                        Expanded(
+                                          child: Text(
+                                            'Has payments, cannot be deleted',
+                                            style: GoogleFonts.outfit(
+                                              fontSize: 12,
+                                              color: palette.secondary,
+                                            ),
+                                          ),
+                                        ),
+                                      TextButton.icon(
+                                        onPressed: expense.hasPayments
+                                            ? null
+                                            : () => _deleteExpenseWithUndo(expense),
+                                        icon: Icon(
+                                          AppIcons.trash,
+                                          size: 14,
+                                          color: expense.hasPayments
+                                              ? palette.secondary
+                                              : palette.error,
+                                        ),
+                                        label: Text(
+                                          'Delete Expense',
+                                          style: TextStyle(
+                                            color: expense.hasPayments
+                                                ? palette.secondary
+                                                : palette.error,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                else
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.lock_outline_rounded,
+                                        size: 14,
+                                        color: palette.secondary,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'Added by ${expense.paidByName.isNotEmpty ? expense.paidByName : 'creator'}',
+                                        style: GoogleFonts.outfit(
+                                          fontSize: 12,
+                                          color: palette.secondary,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
                             ],
                           ),
                         ),
                       ],
                     ],
                   ),
-                ),
-              ),
-            );
+                );
+
+                return AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 250),
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: SizeTransition(
+                      sizeFactor: animation,
+                      child: child,
+                    ),
+                  ),
+                  child: KeyedSubtree(
+                    key: ValueKey(expense.id),
+                    child: canDelete
+                        ? Semantics(
+                            customSemanticsActions: {
+                              const CustomSemanticsAction(label: 'Delete'): () =>
+                                  _deleteExpenseWithUndo(expense),
+                            },
+                            child: Dismissible(
+                              key: Key('split_dismiss_${expense.id}'),
+                              direction: DismissDirection.startToEnd,
+                              dismissThresholds: const {
+                                DismissDirection.startToEnd: 0.4,
+                              },
+                              onUpdate: (details) {
+                                if (details.reached && !details.previousReached) {
+                                  unawaited(HapticFeedback.selectionClick());
+                                }
+                              },
+                              confirmDismiss: (_) => _confirmTwoStepDelete(expense),
+                              background: Container(
+                                alignment: Alignment.centerLeft,
+                                padding: const EdgeInsets.only(left: 20),
+                                decoration: BoxDecoration(
+                                  color: palette.error,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(AppIcons.trash, color: palette.onPrimary),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Delete',
+                                      style: GoogleFonts.outfit(
+                                        color: palette.onPrimary,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              onDismissed: (_) => _performDeleteWithUndo(expense),
+                              child: expenseCard,
+                            ),
+                          )
+                        : expenseCard,
+                  ),
+                );
             },
           ),
         ],

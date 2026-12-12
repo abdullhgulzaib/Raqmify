@@ -41,6 +41,8 @@ class NetDebtBreakdownItem {
   final DateTime? date;
   final String category;
   final double amount;
+  final double paidAmount;
+  final double remaining;
   final String status;
 
   const NetDebtBreakdownItem({
@@ -49,16 +51,24 @@ class NetDebtBreakdownItem {
     this.date,
     required this.category,
     required this.amount,
+    this.paidAmount = 0.0,
+    double? remaining,
     required this.status,
-  });
+  }) : remaining = remaining ?? (amount - paidAmount > 0 ? amount - paidAmount : 0.0);
 
   factory NetDebtBreakdownItem.fromJson(Map<String, dynamic> json) {
+    final amount = (json['amount'] as num?)?.toDouble() ?? 0.0;
+    final paidAmount = (json['paidAmount'] as num?)?.toDouble() ?? 0.0;
+    final parsedRemaining = (json['remaining'] as num?)?.toDouble();
+    final computedRemaining = (amount - paidAmount) > 0 ? (amount - paidAmount) : 0.0;
     return NetDebtBreakdownItem(
       expenseId: extractId(json['expenseId'] ?? json['_id']),
       title: json['title']?.toString() ?? 'Expense',
       date: json['date'] != null ? DateTime.tryParse(json['date'].toString()) : null,
       category: json['category']?.toString() ?? 'Food',
-      amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
+      amount: amount,
+      paidAmount: paidAmount,
+      remaining: parsedRemaining ?? computedRemaining,
       status: json['status']?.toString() ?? 'Unpaid',
     );
   }
@@ -69,6 +79,8 @@ class NetDebtBreakdownItem {
         'date': date?.toIso8601String(),
         'category': category,
         'amount': amount,
+        'paidAmount': paidAmount,
+        'remaining': remaining,
         'status': status,
       };
 }
@@ -80,6 +92,8 @@ class NetSettlementModel {
   final String toUserId;
   final String toUser;
   final double amount;
+  final double originalAmount;
+  final double paidSoFar;
   final List<NetDebtBreakdownItem> breakdown;
   final bool hasPendingSettlement;
   final String? pendingSettlementId;
@@ -93,6 +107,8 @@ class NetSettlementModel {
     required this.toUserId,
     required this.toUser,
     required this.amount,
+    this.originalAmount = 0.0,
+    this.paidSoFar = 0.0,
     this.breakdown = const [],
     this.hasPendingSettlement = false,
     this.pendingSettlementId,
@@ -113,6 +129,8 @@ class NetSettlementModel {
           ? json['toUser'].toString()
           : (json['toUserName']?.toString() ?? 'Roommate'),
       amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
+      originalAmount: (json['originalAmount'] as num?)?.toDouble() ?? 0.0,
+      paidSoFar: (json['paidSoFar'] as num?)?.toDouble() ?? 0.0,
       breakdown: rawBreakdown
           .whereType<Map<String, dynamic>>()
           .map((item) => NetDebtBreakdownItem.fromJson(item))
@@ -136,6 +154,8 @@ class NetSettlementModel {
         'toUserId': toUserId,
         'toUser': toUser,
         'amount': amount,
+        'originalAmount': originalAmount,
+        'paidSoFar': paidSoFar,
         'breakdown': breakdown.map((e) => e.toJson()).toList(),
         'hasPendingSettlement': hasPendingSettlement,
         'pendingSettlementId': pendingSettlementId,
@@ -201,6 +221,8 @@ class SettlementCoveredExpense {
   final String? direction;
   final String title;
   final double amount;
+  final double allocatedAmount;
+  final String? previousStatus;
 
   const SettlementCoveredExpense({
     required this.expenseId,
@@ -208,15 +230,20 @@ class SettlementCoveredExpense {
     this.direction,
     required this.title,
     required this.amount,
+    this.allocatedAmount = 0.0,
+    this.previousStatus,
   });
 
   factory SettlementCoveredExpense.fromJson(Map<String, dynamic> json) {
+    final amount = ((json['amount'] ?? json['shareAmount']) as num?)?.toDouble() ?? 0.0;
     return SettlementCoveredExpense(
       expenseId: extractId(json['expenseId'] ?? json['_id']),
       splitUserId: json['splitUserId'] != null ? extractId(json['splitUserId']) : null,
       direction: json['direction']?.toString(),
       title: json['title']?.toString() ?? 'Expense',
-      amount: ((json['amount'] ?? json['shareAmount']) as num?)?.toDouble() ?? 0.0,
+      amount: amount,
+      allocatedAmount: (json['allocatedAmount'] as num?)?.toDouble() ?? amount,
+      previousStatus: json['previousStatus']?.toString(),
     );
   }
 
@@ -226,6 +253,8 @@ class SettlementCoveredExpense {
         'direction': direction,
         'title': title,
         'amount': amount,
+        'allocatedAmount': allocatedAmount,
+        'previousStatus': previousStatus,
       };
 }
 
@@ -238,6 +267,8 @@ class SettlementModel {
   final String? groupId;
   final String groupName;
   final double amount;
+  final bool isPartial;
+  final double remainingAfter;
   final String status;
   final SettlementProofModel? proof;
   final List<SettlementCoveredExpense> coveredExpenses;
@@ -252,6 +283,8 @@ class SettlementModel {
     this.groupId,
     this.groupName = '',
     required this.amount,
+    this.isPartial = false,
+    this.remainingAfter = 0.0,
     this.status = 'UnderReview',
     this.proof,
     this.coveredExpenses = const [],
@@ -269,6 +302,8 @@ class SettlementModel {
       groupId: json['groupId'] != null ? extractId(json['groupId']) : null,
       groupName: json['groupName']?.toString() ?? '',
       amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
+      isPartial: json['isPartial'] == true,
+      remainingAfter: (json['remainingAfter'] as num?)?.toDouble() ?? 0.0,
       status: json['status']?.toString() ?? 'UnderReview',
       proof: json['proof'] != null
           ? SettlementProofModel.fromJson(json['proof'] as Map<String, dynamic>?)
@@ -292,6 +327,8 @@ class SettlementModel {
         'groupId': groupId,
         'groupName': groupName,
         'amount': amount,
+        'isPartial': isPartial,
+        'remainingAfter': remainingAfter,
         'status': status,
         'proof': proof?.toJson(),
         'coveredExpenses': coveredExpenses.map((e) => e.toJson()).toList(),

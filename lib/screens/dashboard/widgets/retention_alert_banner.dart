@@ -97,28 +97,15 @@ class RetentionAlertBanner extends StatelessWidget {
           SizedBox(
             height: 36,
             child: FilledButton.icon(
-              onPressed: () {
-                PdfStatementGenerator.printOrShareStatement(
+              onPressed: () async {
+                await PdfStatementGenerator.printOrShareStatement(
+                  context,
                   userName: userName,
                   userEmail: userEmail,
                   expenses: expenses,
                   periodName: 'Retention Backup (Past 60 Days)',
                 );
                 onDismiss?.call();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'PDF statement exported. Retention notice dismissed.',
-                      style: TextStyle(color: palette.text, fontWeight: FontWeight.w500),
-                    ),
-                    backgroundColor: palette.card,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: BorderSide(color: palette.border),
-                    ),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
               },
               icon: const Icon(AppIcons.download, size: 16),
               label: const Text('Download PDF Statement'),

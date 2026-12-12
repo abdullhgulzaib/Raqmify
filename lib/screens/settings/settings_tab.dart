@@ -11,7 +11,6 @@ import '../../core/services/push_notification_service.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/utils/pdf_generator.dart';
 import '../../core/widgets/app_update_sheet.dart';
-import '../../core/widgets/raqmify_action.dart';
 import '../../core/widgets/raqmify_motion.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/expense_provider.dart';
@@ -101,19 +100,12 @@ class SettingsTab extends StatelessWidget {
     final expenseProvider = Provider.of<ExpenseProvider>(context, listen: false);
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
-    await runWithRise(
+    await PdfStatementGenerator.printOrShareStatement(
       context,
-      () async {
-        await PdfStatementGenerator.printOrShareStatement(
-          expenses: expenseProvider.expenses,
-          userName: authProvider.currentUser?.name ?? 'Rana Abdullah',
-          userEmail: authProvider.currentUser?.email ?? 'rana@hostel.edu.pk',
-          periodName: DateFormat('MMMM yyyy').format(DateTime.now()),
-        );
-        return true;
-      },
-      message: 'Preparing statement',
-      showSuccess: false,
+      expenses: expenseProvider.expenses,
+      userName: authProvider.currentUser?.name ?? 'Rana Abdullah',
+      userEmail: authProvider.currentUser?.email ?? 'rana@hostel.edu.pk',
+      periodName: DateFormat('MMMM yyyy').format(DateTime.now()),
     );
   }
 

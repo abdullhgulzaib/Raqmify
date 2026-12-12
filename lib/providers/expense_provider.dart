@@ -413,7 +413,9 @@ class ExpenseProvider extends ChangeNotifier {
       final failure = AppFailure.fromException(e);
       // Roll back
       _expenses.insert(idx, deletedItem);
-      _errorMessage = 'Could not delete expense: ${failure.message}';
+      _errorMessage = (failure.statusCode == 403 || failure.statusCode == 409)
+          ? failure.message
+          : 'Could not delete expense: ${failure.message}';
       notifyListeners();
       return Failure(failure);
     }

@@ -5,8 +5,9 @@ class SplitMemberShare {
   final String name;
   final String email;
   final double amount;
+  final double paidAmount;
   final double percentage;
-  final String status; // Unpaid, UnderReview, Verified, Settled, Paid
+  final String status; // Unpaid, PartiallyPaid, UnderReview, Verified, Settled, Paid
   final String? proofTid;
   final String? proofImageUrl;
   final String? paymentMethod;
@@ -16,6 +17,7 @@ class SplitMemberShare {
     required this.name,
     this.email = '',
     required this.amount,
+    this.paidAmount = 0.0,
     this.percentage = 0.0,
     this.status = 'Unpaid',
     this.proofTid,
@@ -23,11 +25,17 @@ class SplitMemberShare {
     this.paymentMethod,
   });
 
+  double get remainingAmount =>
+      (amount - paidAmount) > 0 ? (amount - paidAmount) : 0.0;
+
+  bool get isPartiallyPaid => status == 'PartiallyPaid' || paidAmount > 0;
+
   SplitMemberShare copyWith({
     String? userId,
     String? name,
     String? email,
     double? amount,
+    double? paidAmount,
     double? percentage,
     String? status,
     String? proofTid,
@@ -39,6 +47,7 @@ class SplitMemberShare {
       name: name ?? this.name,
       email: email ?? this.email,
       amount: amount ?? this.amount,
+      paidAmount: paidAmount ?? this.paidAmount,
       percentage: percentage ?? this.percentage,
       status: status ?? this.status,
       proofTid: proofTid ?? this.proofTid,
@@ -60,6 +69,7 @@ class SplitMemberShare {
       name: json['name'] ?? (json['user'] is Map ? json['user']['name'] ?? '' : ''),
       email: json['email'] ?? (json['user'] is Map ? json['user']['email'] ?? '' : ''),
       amount: (json['amount'] is num) ? (json['amount'] as num).toDouble() : 0.0,
+      paidAmount: (json['paidAmount'] is num) ? (json['paidAmount'] as num).toDouble() : 0.0,
       percentage: (json['percentage'] is num) ? (json['percentage'] as num).toDouble() : 0.0,
       status: json['status'] ?? 'Unpaid',
       proofTid: proof?['transactionId'] ?? proof?['tid'] ?? json['proofTid'],
@@ -75,6 +85,7 @@ class SplitMemberShare {
       'name': name,
       'email': email,
       'amount': amount,
+      'paidAmount': paidAmount,
       'percentage': percentage,
       'status': status,
       'proof': {
@@ -95,6 +106,7 @@ class SplitMemberShare {
           runtimeType == other.runtimeType &&
           userId == other.userId &&
           amount == other.amount &&
+          paidAmount == other.paidAmount &&
           status == other.status &&
           proofTid == other.proofTid &&
           proofImageUrl == other.proofImageUrl;
@@ -103,6 +115,7 @@ class SplitMemberShare {
   int get hashCode =>
       userId.hashCode ^
       amount.hashCode ^
+      paidAmount.hashCode ^
       status.hashCode ^
       proofTid.hashCode ^
       proofImageUrl.hashCode;
@@ -138,6 +151,20 @@ class SplitExpenseModel {
     this.isFullySettled = false,
     required this.splits,
   });
+
+  /// True only when [userId] is the creator / payer of this shared expense.
+  bool isCreatedBy(String userId) =>
+      userId.isNotEmpty && paidByUserId == userId;
+
+  /// True if any non-payer share has payment activity (Verified, UnderReview,
+  /// PartiallyPaid, or paidAmount > 0), preventing deletion.
+  bool get hasPayments {
+    const blockedStatuses = {'Verified', 'UnderReview', 'PartiallyPaid'};
+    return splits.any((s) {
+      if (s.userId == paidByUserId) return false;
+      return blockedStatuses.contains(s.status) || s.paidAmount > 0;
+    });
+  }
 
   SplitExpenseModel copyWith({
     String? id,

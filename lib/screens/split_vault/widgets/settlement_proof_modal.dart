@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/constants/app_icons.dart';
+import '../../../core/logic/money.dart';
 import '../../../core/network/result.dart';
 import '../../../core/widgets/raqmify_action.dart';
 import '../../../core/widgets/status_chip.dart';
@@ -88,10 +89,17 @@ class SettlementProofModal {
     required String toUserId,
     required String creditorName,
     required double amount,
+    double? totalNetBalance,
     String? groupId,
     required String currentUserId,
   }) {
     final splitProvider = Provider.of<SplitProvider>(context, listen: false);
+    final effectiveNet = totalNetBalance ?? amount;
+    final payingMoney = Money.fromRupees(amount);
+    final netMoney = Money.fromRupees(effectiveNet);
+    final remainingPaisa = (netMoney.paisa - payingMoney.paisa).clamp(0, netMoney.paisa);
+    final remainingMoney = Money.fromPaisa(remainingPaisa);
+    final isPartial = remainingPaisa > 0;
     final tidController = TextEditingController();
     final noteController = TextEditingController();
     String method = 'Easypaisa';
@@ -131,7 +139,7 @@ class SettlementProofModal {
           return AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Text(
-              'Settle Net Balance',
+              isPartial ? 'Submit Partial Payment' : 'Settle Net Balance',
               style: GoogleFonts.outfit(
                 fontWeight: FontWeight.w700,
                 color: palette.text,
@@ -154,16 +162,25 @@ class SettlementProofModal {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Net settlement payment to $creditorName:',
+                          'Payment to $creditorName',
                           style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Rs ${amount.toStringAsFixed(2)}',
+                          'Paying ${payingMoney.format()} of ${netMoney.format()}',
                           style: GoogleFonts.outfit(
-                            fontSize: 18,
+                            fontSize: 16,
                             fontWeight: FontWeight.w800,
                             color: palette.goldText,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Remaining after this payment: ${remainingMoney.format()}',
+                          style: GoogleFonts.outfit(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: palette.secondary,
                           ),
                         ),
                       ],
@@ -439,11 +456,22 @@ class SettlementProofModal {
     required BuildContext context,
     required SettlementModel settlement,
     required String currentUserId,
+    double? currentNetBalance,
   }) {
     final splitProvider = Provider.of<SplitProvider>(context, listen: false);
     final expenseProvider = Provider.of<ExpenseProvider>(context, listen: false);
     bool isProcessing = false;
     String? inlineError;
+
+    final paidMoney = Money.fromRupees(settlement.amount);
+    final effectiveNetMoney = currentNetBalance != null && currentNetBalance > 0
+        ? Money.fromRupees(currentNetBalance)
+        : Money.fromRupees(settlement.amount + settlement.remainingAfter);
+    final remainingPaisa = currentNetBalance != null && currentNetBalance > 0
+        ? (effectiveNetMoney.paisa - paidMoney.paisa).clamp(0, effectiveNetMoney.paisa)
+        : Money.fromRupees(settlement.remainingAfter).paisa;
+    final remainingMoney = Money.fromPaisa(remainingPaisa);
+    final isPartialReview = settlement.isPartial || remainingPaisa > 0;
 
     showDialog(
       context: context,
@@ -490,9 +518,12 @@ class SettlementProofModal {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Net Amount:', style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary)),
                             Text(
-                              'Rs ${settlement.amount.toStringAsFixed(2)}',
+                              isPartialReview ? 'Amount:' : 'Net Amount:',
+                              style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
+                            ),
+                            Text(
+                              paidMoney.format(),
                               style: GoogleFonts.outfit(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
@@ -501,6 +532,40 @@ class SettlementProofModal {
                             ),
                           ],
                         ),
+                        if (isPartialReview) ...[
+                          const SizedBox(height: 6),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: palette.goldSoft,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: palette.goldBorder),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Partial payment: ${paidMoney.format()} of ${effectiveNetMoney.format()}',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: palette.goldText,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Remaining after approval: ${remainingMoney.format()}',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: palette.secondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 6),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -624,7 +689,9 @@ class SettlementProofModal {
 
                   const SizedBox(height: 12),
                   Text(
-                    'Verify funds received before approving. Approval clears mutual balances.',
+                    isPartialReview
+                        ? 'Verify funds received before approving. Remaining balance stays open until settled.'
+                        : 'Verify funds received before approving. Approval clears mutual balances.',
                     style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
                   ),
                 ],
@@ -759,7 +826,9 @@ class SettlementProofModal {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  'Settlement approved! All mutual debts cleared and recorded.',
+                                  isPartialReview
+                                      ? 'Partial payment approved. ${remainingMoney.format()} remaining.'
+                                      : 'Settlement approved! All mutual debts cleared and recorded.',
                                   style: TextStyle(color: palette.text, fontWeight: FontWeight.w500),
                                 ),
                                 backgroundColor: palette.card,
@@ -784,7 +853,7 @@ class SettlementProofModal {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2, color: palette.onPrimary),
                       )
-                    : const Text('Approve & Clear'),
+                    : Text(isPartialReview ? 'Approve Payment' : 'Approve & Clear'),
               ),
             ],
           );

@@ -12,6 +12,7 @@ import '../../providers/notification_provider.dart';
 import '../../providers/split_provider.dart';
 import '../main_navigation_screen.dart';
 import 'login_screen.dart';
+import 'widgets/pin_dots.dart';
 
 class QuickPinUnlockScreen extends StatefulWidget {
   const QuickPinUnlockScreen({super.key});
@@ -216,127 +217,117 @@ class _QuickPinUnlockScreenState extends State<QuickPinUnlockScreen> with Single
     return Scaffold(
       backgroundColor: palette.background,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          child: Column(
-            children: [
-              const SizedBox(height: 16),
-              // Brand Icon
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: palette.tealSoft,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: palette.border),
-                  boxShadow: [
-                    BoxShadow(
-                      color: palette.scrim.withValues(alpha: 0.14),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: (constraints.maxHeight - 32).clamp(0.0, double.infinity),
                 ),
-                child: Center(
-                  child: Icon(AppIcons.lock, color: palette.primary, size: 30),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Title & Subtitle
-              Text(
-                'Welcome Back',
-                style: GoogleFonts.outfit(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: palette.secondary,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                userName,
-                style: GoogleFonts.outfit(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  color: palette.text,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _errorMessage ?? 'Enter 4-Digit PIN or touch Fingerprint',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.outfit(
-                  fontSize: 13,
-                  color: _hasError || _lockoutSeconds > 0
-                      ? palette.error
-                      : palette.secondary,
-                  fontWeight: _hasError || _lockoutSeconds > 0 ? FontWeight.w600 : FontWeight.normal,
-                ),
-              ),
-
-              const SizedBox(height: 36),
-
-              // 4 PIN Dots with shake animation
-              AnimatedBuilder(
-                animation: _shakeAnimation,
-                builder: (context, child) {
-                  return Transform.translate(
-                    offset: Offset(_shakeAnimation.value, 0),
-                    child: child,
-                  );
-                },
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(4, (index) {
-                    final isFilled = index < _enteredPin.length;
-                    return Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 10),
-                      width: 18,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: _hasError
-                            ? palette.error
-                            : isFilled
-                                ? palette.primary
-                                : Colors.transparent,
-                        border: Border.all(
-                          color: _hasError
-                              ? palette.error
-                              : isFilled
-                                  ? palette.primary
-                                  : palette.borderStrong,
-                          width: 2,
+                child: IntrinsicHeight(
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 16),
+                      // Brand Icon
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          color: palette.tealSoft,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: palette.border),
+                          boxShadow: [
+                            BoxShadow(
+                              color: palette.scrim.withValues(alpha: 0.14),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Icon(AppIcons.lock, color: palette.primary, size: 30),
                         ),
                       ),
-                    );
-                  }),
-                ),
-              ),
+                      const SizedBox(height: 16),
 
-              const Spacer(),
+                      // Title & Subtitle
+                      Text(
+                        'Welcome Back',
+                        style: GoogleFonts.outfit(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: palette.secondary,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        userName,
+                        style: GoogleFonts.outfit(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: palette.text,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _errorMessage ?? 'Enter 4-Digit PIN or touch Fingerprint',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.outfit(
+                          fontSize: 13,
+                          color: _hasError || _lockoutSeconds > 0
+                              ? palette.error
+                              : palette.secondary,
+                          fontWeight: _hasError || _lockoutSeconds > 0 ? FontWeight.w600 : FontWeight.normal,
+                        ),
+                      ),
 
-              // Numeric Keypad
-              _buildKeypad(palette),
+                      const SizedBox(height: 28),
 
-              const SizedBox(height: 24),
+                      // 4 PIN Dots with shake animation
+                      AnimatedBuilder(
+                        animation: _shakeAnimation,
+                        builder: (context, child) {
+                          return Transform.translate(
+                            offset: Offset(_shakeAnimation.value, 0),
+                            child: child,
+                          );
+                        },
+                        child: PinDots(
+                          length: 4,
+                          filled: _enteredPin.length,
+                          hasError: _hasError,
+                        ),
+                      ),
 
-              // Switch Account Option
-              TextButton(
-                onPressed: _handleSwitchAccount,
-                child: Text(
-                  'Switch Account / Log Out',
-                  style: GoogleFonts.outfit(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: palette.primary,
+                      const Spacer(),
+                      const SizedBox(height: 20),
+
+                      // Numeric Keypad
+                      _buildKeypad(palette),
+
+                      const SizedBox(height: 24),
+
+                      // Switch Account Option
+                      TextButton(
+                        onPressed: _handleSwitchAccount,
+                        child: Text(
+                          'Switch Account / Log Out',
+                          style: GoogleFonts.outfit(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: palette.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

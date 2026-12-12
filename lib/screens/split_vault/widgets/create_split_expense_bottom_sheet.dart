@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/logic/money.dart';
 import '../../../core/logic/split_calculator.dart';
+import '../../../core/logic/split_validation.dart';
 import '../../../core/network/result.dart';
 import '../../../core/utils/money_input_formatter.dart';
 import '../../../core/widgets/raqmify_motion.dart';
@@ -56,6 +57,7 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
 
   String? _selectedGroupId;
   List<ParticipantSplitItem> _participants = [];
+  bool _userCustomizedSelection = false;
   bool _isSubmitting = false;
   String? _errorMessage;
 
@@ -98,6 +100,9 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
         : (kDebugMode && auth.isDemoUser ? 'demo_user_101' : '');
     final currentUserName = user?.name.isNotEmpty == true ? user!.name : 'You';
 
+    final defaultSelected = _splitType != 'Custom';
+    _userCustomizedSelection = false;
+
     // Payer (Current User)
     _participants.add(
       ParticipantSplitItem(
@@ -105,9 +110,9 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
         name: '$currentUserName (You)',
         email: user?.email ?? '',
         isCurrentUser: true,
-        selected: true,
+        selected: defaultSelected,
         amount: 0.0,
-        percentage: 100.0,
+        percentage: defaultSelected ? 100.0 : 0.0,
       ),
     );
 
@@ -137,7 +142,7 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
               name: m.name,
               email: m.email,
               isCurrentUser: false,
-              selected: true,
+              selected: defaultSelected,
               amount: 0.0,
               percentage: 0.0,
             ),
@@ -163,6 +168,16 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
   double _parseTotalAmount() {
     final cleaned = _amountController.text.replaceAll(',', '').trim();
     return double.tryParse(cleaned) ?? 0.0;
+  }
+
+  Money _calculateExactTotal() {
+    var totalPaisa = 0;
+    for (final p in _participants) {
+      if (p.selected && p.amount > 0) {
+        totalPaisa += Money.fromRupees(p.amount).paisa;
+      }
+    }
+    return Money.fromPaisa(totalPaisa);
   }
 
   void _recalculateSplits() {
@@ -231,20 +246,8 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
           }
         } catch (_) {}
       }
-    } else if (_splitType == 'Custom') {
-      final payerIdx = _participants.indexWhere((p) => p.isCurrentUser);
-      if (payerIdx != -1 && total > 0) {
-        double othersSum = 0.0;
-        for (int i = 0; i < _participants.length; i++) {
-          if (i != payerIdx && _participants[i].selected) {
-            othersSum += _participants[i].amount;
-          }
-        }
-        final payerRemaining = (total - othersSum) > 0 ? (total - othersSum) : 0.0;
-        _participants[payerIdx].amount = payerRemaining;
-        _participants[payerIdx].amountController.text = payerRemaining.toStringAsFixed(0);
-      }
     }
+    // Custom (Exact) mode: no automatic payer remainder; each selected row keeps its own amount.
   }
 
   void _onTotalAmountChanged(String val) {
@@ -255,7 +258,37 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
   }
 
   void _onSplitTypeChanged(String type) {
+    if (type == _splitType) return;
+    final previousType = _splitType;
+
     setState(() {
+      if (previousType == 'Custom' && (type == 'Equal' || type == 'Percentage')) {
+        // Prefill total with calculated Exact total so nothing is lost
+        final calc = _calculateExactTotal();
+        if (calc.isPositive) {
+          _amountController.text = calc.format(showPrefix: false);
+        }
+      } else if (type == 'Custom') {
+        if (!_userCustomizedSelection && _parseTotalAmount() <= 0) {
+          // Fresh switch to Exact before entering anything: start unselected and empty
+          for (final p in _participants) {
+            p.selected = false;
+            p.amount = 0.0;
+            p.amountController.clear();
+          }
+        } else {
+          // Keep ticked rows; clear '0' placeholders so users can type cleanly
+          for (final p in _participants) {
+            if (!p.selected || p.amount <= 0) {
+              p.amount = 0.0;
+              p.amountController.clear();
+            } else {
+              p.amountController.text = Money.fromRupees(p.amount).format(showPrefix: false);
+            }
+          }
+        }
+      }
+
       _splitType = type;
       _errorMessage = null;
       _recalculateSplits();
@@ -264,7 +297,13 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
 
   void _toggleParticipant(int index) {
     setState(() {
-      _participants[index].selected = !_participants[index].selected;
+      _userCustomizedSelection = true;
+      final item = _participants[index];
+      item.selected = !item.selected;
+      if (_splitType == 'Custom' && !item.selected) {
+        item.amount = 0.0;
+        item.amountController.clear();
+      }
       _errorMessage = null;
       _recalculateSplits();
     });
@@ -323,34 +362,10 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
 
   Future<void> _submitSplit() async {
     final title = _titleController.text.trim();
-    final total = _parseTotalAmount();
-
     if (title.isEmpty) {
       setState(() => _errorMessage = 'Please enter an expense title.');
       return;
     }
-    if (total <= 0) {
-      setState(() => _errorMessage = 'Please enter a valid amount.');
-      return;
-    }
-
-    final activeParticipants = _participants.where((p) => p.selected).toList();
-    if (activeParticipants.length < 2) {
-      setState(() => _errorMessage = 'Shared expenses require at least 2 participants (e.g. you + 1 roommate).');
-      return;
-    }
-
-    final allocatedSum = activeParticipants.fold<double>(0.0, (sum, p) => sum + p.amount);
-    if ((allocatedSum - total).abs() > 2.0) {
-      setState(() => _errorMessage =
-          'Allocated sum (Rs ${allocatedSum.toStringAsFixed(0)}) must match total (Rs ${total.toStringAsFixed(0)}).');
-      return;
-    }
-
-    setState(() {
-      _isSubmitting = true;
-      _errorMessage = null;
-    });
 
     final splitProvider = Provider.of<SplitProvider>(context, listen: false);
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
@@ -366,10 +381,28 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
         : (kDebugMode && authProvider.isDemoUser ? 'demo_user_101' : '');
     final currentUserName = user?.name.isNotEmpty == true ? user!.name : 'You';
 
-    String groupName = 'Split Group';
-    if (_selectedGroupId != null) {
-      final grp = splitProvider.groups.where((g) => g.id == _selectedGroupId).firstOrNull;
-      if (grp != null) groupName = grp.name;
+    final activeParticipants = _participants.where((p) => p.selected).toList();
+    final typedTotal = _parseTotalAmount();
+
+    final validation = validateSplitInput(
+      splitType: _splitType,
+      typedTotal: _splitType == 'Custom' ? null : Money.fromRupees(typedTotal),
+      participants: activeParticipants
+          .map(
+            (p) => ParticipantInput(
+              userId: p.userId,
+              name: p.name,
+              amount: Money.fromRupees(p.amount),
+              percentage: p.percentage,
+            ),
+          )
+          .toList(),
+      payerId: currentUserId,
+    );
+
+    if (!validation.isValid) {
+      setState(() => _errorMessage = validation.error);
+      return;
     }
 
     // Verify all active participants have valid non-empty user IDs
@@ -378,27 +411,32 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
         setState(() => _errorMessage = 'Participant "${p.name}" has an unresolved ID. Please refresh the group.');
         return;
       }
-      assert(() {
-        if (p.userId.isEmpty) {
-          debugPrint('[CreateSplit] Participant ${p.name} has empty userId!');
-        }
-        return true;
-      }());
     }
 
-    final payload = activeParticipants.map((p) {
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    String groupName = 'Split Group';
+    if (_selectedGroupId != null) {
+      final grp = splitProvider.groups.where((g) => g.id == _selectedGroupId).firstOrNull;
+      if (grp != null) groupName = grp.name;
+    }
+
+    final payload = validation.shares.map((share) {
       return {
-        'userId': p.userId,
-        'user': p.userId,
-        'name': p.name.replaceAll(' (You)', ''),
-        'amount': p.amount,
-        'percentage': p.percentage,
+        'userId': share.userId,
+        'user': share.userId,
+        'name': share.name,
+        'amount': share.amount.inRupees,
+        'percentage': share.percentage,
       };
     }).toList();
 
     final result = await splitProvider.createSplitExpense(
       title: title,
-      totalAmount: total,
+      totalAmount: validation.total.inRupees,
       category: _selectedCategory,
       groupId: _selectedGroupId ?? '',
       groupName: groupName,
@@ -580,40 +618,42 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                 ),
                 const SizedBox(height: 14),
 
-                // Total Amount (PKR)
-                Text(
-                  'Total Amount (PKR)',
-                  style: GoogleFonts.outfit(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: palette.text,
+                // Total Amount (PKR) — hidden in Exact ('Custom') mode where total is auto-summed
+                if (_splitType != 'Custom') ...[
+                  Text(
+                    'Total Amount (PKR)',
+                    style: GoogleFonts.outfit(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: palette.text,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: _amountController,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    MoneyInputFormatter(),
-                  ],
-                  onChanged: _onTotalAmountChanged,
-                  style: GoogleFonts.outfit(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: palette.text,
-                  ),
-                  decoration: InputDecoration(
-                    prefixText: 'Rs ',
-                    prefixStyle: GoogleFonts.outfit(
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _amountController,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: [
+                      MoneyInputFormatter(),
+                    ],
+                    onChanged: _onTotalAmountChanged,
+                    style: GoogleFonts.outfit(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: palette.secondary,
+                      color: palette.text,
                     ),
-                    hintText: '0',
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: InputDecoration(
+                      prefixText: 'Rs ',
+                      prefixStyle: GoogleFonts.outfit(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: palette.secondary,
+                      ),
+                      hintText: '0',
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 14),
+                  const SizedBox(height: 14),
+                ],
 
                 // Category Chips
                 Text(
@@ -715,6 +755,17 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                 ),
                 const SizedBox(height: 8),
 
+                if (_splitType == 'Custom') ...[
+                  Text(
+                    'Enter what each person owes you. The total is calculated automatically.',
+                    style: GoogleFonts.outfit(
+                      fontSize: 12.5,
+                      color: palette.secondary,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+
                 // Participants List (Extracted Tile Widget)
                 ListView.separated(
                   padding: EdgeInsets.zero,
@@ -731,19 +782,8 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                       onToggle: () => _toggleParticipant(idx),
                       onAmountChanged: (val) {
                         setState(() {
-                          p.amount = double.tryParse(val.replaceAll(',', '').trim()) ?? 0.0;
-                          final payerIdx = _participants.indexWhere((item) => item.isCurrentUser);
-                          if (payerIdx != -1 && idx != payerIdx && total > 0) {
-                            double others = 0.0;
-                            for (int i = 0; i < _participants.length; i++) {
-                              if (i != payerIdx && _participants[i].selected) {
-                                others += _participants[i].amount;
-                              }
-                            }
-                            final remaining = (total - others) > 0 ? (total - others) : 0.0;
-                            _participants[payerIdx].amount = remaining;
-                            _participants[payerIdx].amountController.text = remaining.toStringAsFixed(0);
-                          }
+                          p.amount = MoneyInputFormatter.parseDouble(val);
+                          _errorMessage = null;
                         });
                       },
                       onPercentageChanged: (val) {
@@ -752,6 +792,7 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                           p.percentage = pct;
                           p.amount = (total * pct) / 100.0;
                           p.amountController.text = p.amount.toStringAsFixed(0);
+                          _errorMessage = null;
                         });
                       },
                     );
@@ -759,8 +800,37 @@ class _CreateSplitExpenseBottomSheetState extends State<CreateSplitExpenseBottom
                 ),
                 const SizedBox(height: 16),
 
-                // Live Reconciliation Status Pill (Only shown when total > 0)
-                if (total > 0) ...[
+                // Exact mode live calculated total summary row
+                if (_splitType == 'Custom') ...[
+                  Builder(
+                    builder: (context) {
+                      final calcTotal = _calculateExactTotal();
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: palette.tealSoft,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: palette.primary.withValues(alpha: 0.35)),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Total: ${calcTotal.format()} (calculated)',
+                              style: GoogleFonts.outfit(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: palette.primary,
+                              ),
+                            ),
+                            Icon(Icons.calculate_outlined, size: 18, color: palette.primary),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                ] else if (total > 0) ...[
                   Builder(
                     builder: (context) {
                       final allocatedSum = activeParticipants.fold<double>(0.0, (sum, p) => sum + p.amount);

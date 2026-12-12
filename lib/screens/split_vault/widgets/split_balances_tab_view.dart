@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/app_icons.dart';
 import '../../../core/theme/app_palette.dart';
@@ -11,7 +12,9 @@ import '../../../core/widgets/raqmify_motion.dart';
 import '../../../core/widgets/raqmify_refresh_indicator.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/status_chip.dart';
+import '../../../models/net_settlement_model.dart';
 import '../../../providers/split_provider.dart';
+import 'settle_amount_sheet.dart';
 import 'settlement_proof_modal.dart';
 
 enum StatCardSemantic { neutral, owe, receive }
@@ -41,6 +44,7 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
 
   bool _wasSettled = false;
   int _settledTransitionKey = 0;
+  final Map<String, bool> _expandedPayments = {};
 
   bool _isUserSettled(SplitProvider provider, String userId) {
     return provider.netSettlements
@@ -270,10 +274,16 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               ),
                               onPressed: () {
+                                final matchingNet = allNetSettlements
+                                    .where((n) =>
+                                        n.fromUserId == settlement.fromUser &&
+                                        n.toUserId == settlement.toUser)
+                                    .firstOrNull;
                                 SettlementProofModal.showReviewNetSettlement(
                                   context: context,
                                   settlement: settlement,
                                   currentUserId: currentUserId,
+                                  currentNetBalance: matchingNet?.amount,
                                 );
                               },
                               child: const Text('Review', style: TextStyle(fontSize: 12)),
@@ -378,6 +388,27 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
                     width: isDebtor || isCreditor ? 1.5 : 1.0,
                   );
 
+                  final hasPartialProgress = net.paidSoFar > 0.004;
+                  final progressDenominator = net.originalAmount > 0
+                      ? net.originalAmount
+                      : (net.paidSoFar + net.amount);
+                  final progressRatio = progressDenominator > 0
+                      ? (net.paidSoFar / progressDenominator).clamp(0.0, 1.0)
+                      : 0.0;
+
+                  final pairKey = '${net.fromUserId}_${net.toUserId}';
+                  final pairSettlements = splitProvider.settlements
+                      .where((s) =>
+                          (s.fromUser == net.fromUserId && s.toUser == net.toUserId) ||
+                          (s.fromUser == net.toUserId && s.toUser == net.fromUserId))
+                      .toList()
+                    ..sort((a, b) {
+                      final aTime = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+                      final bTime = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+                      return bTime.compareTo(aTime);
+                    });
+                  final paymentsExpanded = _expandedPayments[pairKey] ?? false;
+
                   return Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
@@ -386,6 +417,7 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
                       border: cardBorder,
                     ),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
@@ -447,16 +479,64 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
                               ),
                             ),
 
-                            Text(
-                              CurrencyFormatter.format(net.amount, isMasked: isMasked),
-                              style: GoogleFonts.outfit(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: isDebtor ? palette.text : palette.primary,
-                              ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  CurrencyFormatter.format(net.amount, isMasked: isMasked),
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: isDebtor ? palette.text : palette.primary,
+                                  ),
+                                ),
+                                if (hasPartialProgress)
+                                  Text(
+                                    'remaining',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: palette.secondary,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ],
                         ),
+
+                        if (hasPartialProgress) ...[
+                          const SizedBox(height: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: progressRatio,
+                              minHeight: 5,
+                              backgroundColor: palette.border,
+                              valueColor: AlwaysStoppedAnimation<Color>(palette.primary),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: palette.tealSoft,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: palette.primary.withValues(alpha: 0.25)),
+                                ),
+                                child: Text(
+                                  'Paid ${CurrencyFormatter.format(net.paidSoFar, isMasked: isMasked)} so far',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: palette.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
 
                         // Action Buttons Row
                         if (isDebtor || isCreditor) ...[
@@ -474,7 +554,8 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
                                 if (isDebtor) ...[
                                   if (net.hasPendingSettlement)
                                     StatusChip.underReview(
-                                      label: 'Waiting for ${net.toUser} to verify',
+                                      label:
+                                          'Waiting for ${net.toUser} to verify ${CurrencyFormatter.format(net.pendingSettlementAmount ?? net.amount, isMasked: isMasked)}',
                                     )
                                   else
                                     FilledButton.icon(
@@ -482,12 +563,19 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
                                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                       ),
-                                      onPressed: () {
+                                      onPressed: () async {
+                                        final chosenAmount = await showSettleAmountSheet(
+                                          context,
+                                          creditorName: net.toUser,
+                                          netBalance: net.amount,
+                                        );
+                                        if (chosenAmount == null || !context.mounted) return;
                                         SettlementProofModal.showSubmitNetSettlementProof(
                                           context: context,
                                           toUserId: net.toUserId,
                                           creditorName: net.toUser,
-                                          amount: net.amount,
+                                          amount: chosenAmount,
+                                          totalNetBalance: net.amount,
                                           currentUserId: currentUserId,
                                         );
                                       },
@@ -519,6 +607,7 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
                                             context: context,
                                             settlement: pendingItem,
                                             currentUserId: currentUserId,
+                                            currentNetBalance: net.amount,
                                           );
                                         } else if (net.pendingSettlementId != null) {
                                           final matched = splitProvider.settlements
@@ -529,6 +618,7 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
                                               context: context,
                                               settlement: matched,
                                               currentUserId: currentUserId,
+                                              currentNetBalance: net.amount,
                                             );
                                           }
                                         }
@@ -586,6 +676,89 @@ class _SplitBalancesTabViewState extends State<SplitBalancesTabView>
                               ],
                             ),
                           ),
+                        ],
+
+                        // Expandable Pair Payments History
+                        if (pairSettlements.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          const Divider(height: 1),
+                          InkWell(
+                            onTap: () {
+                              setState(() {
+                                _expandedPayments[pairKey] = !paymentsExpanded;
+                              });
+                            },
+                            borderRadius: BorderRadius.circular(8),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Payments (${pairSettlements.length})',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: palette.secondary,
+                                    ),
+                                  ),
+                                  Icon(
+                                    paymentsExpanded
+                                        ? Icons.expand_less_rounded
+                                        : Icons.expand_more_rounded,
+                                    size: 18,
+                                    color: palette.secondary,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (paymentsExpanded)
+                            ...pairSettlements.map((SettlementModel s) {
+                              final dateStr = s.createdAt != null
+                                  ? DateFormat('MMM d, yyyy').format(s.createdAt!)
+                                  : '';
+                              final methodStr = s.proof?.method.isNotEmpty == true
+                                  ? s.proof!.method
+                                  : 'Payment';
+                              final metaText = dateStr.isNotEmpty
+                                  ? '$methodStr • $dateStr'
+                                  : methodStr;
+                              final chipStatus =
+                                  s.status == 'UnderReview' ? 'Pending' : s.status;
+
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            CurrencyFormatter.format(s.amount, isMasked: isMasked),
+                                            style: GoogleFonts.outfit(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                              color: palette.text,
+                                            ),
+                                          ),
+                                          Text(
+                                            metaText,
+                                            style: GoogleFonts.outfit(
+                                              fontSize: 12,
+                                              color: palette.secondary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    StatusChip.fromStatus(chipStatus, compact: true),
+                                  ],
+                                ),
+                              );
+                            }),
                         ],
                       ],
                     ),

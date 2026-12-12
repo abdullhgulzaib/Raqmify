@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -6,7 +7,21 @@ import 'package:printing/printing.dart';
 import 'package:intl/intl.dart';
 import '../../models/expense_model.dart';
 import '../logic/money.dart';
+import '../services/download_service.dart';
+import '../services/push_notification_service.dart';
+import '../theme/app_palette.dart';
+import '../widgets/raqmify_action.dart';
 import 'currency_formatter.dart';
+
+class ExportedStatementResult {
+  final SavedFile savedFile;
+  final Uint8List pdfBytes;
+
+  const ExportedStatementResult({
+    required this.savedFile,
+    required this.pdfBytes,
+  });
+}
 
 class PdfStatementGenerator {
   /// Generates a monthly statement PDF with accurate daily average,
@@ -280,12 +295,22 @@ class PdfStatementGenerator {
     return pdf.save();
   }
 
-  static Future<void> printOrShareStatement({
+  /// Generates the monthly statement PDF, saves it to Downloads via [DownloadService],
+  /// and triggers a single local download notification on success.
+  static Future<ExportedStatementResult?> saveStatementToDownloads({
     required String userName,
     required String userEmail,
     required List<ExpenseModel> expenses,
     required String periodName,
     DateTime? statementPeriod,
+    pw.Font? customBaseFont,
+    pw.Font? customBoldFont,
+    List<pw.Font>? customFontFallback,
+    DownloadService? downloadService,
+    Future<bool> Function({
+      required String displayName,
+      required String filePath,
+    })? notifyDownload,
   }) async {
     final pdfBytes = await generateMonthlyStatement(
       userName: userName,
@@ -293,11 +318,139 @@ class PdfStatementGenerator {
       expenses: expenses,
       periodName: periodName,
       statementPeriod: statementPeriod,
+      customBaseFont: customBaseFont,
+      customBoldFont: customBoldFont,
+      customFontFallback: customFontFallback,
     );
 
-    await Printing.layoutPdf(
-      onLayout: (PdfPageFormat format) async => pdfBytes,
-      name: 'Raqmify_Statement_${periodName.replaceAll(' ', '_')}.pdf',
+    final fileName = DownloadService.buildStatementFileName(periodName);
+    final saver = downloadService ?? DownloadService();
+    final savedFile = await saver.savePdf(pdfBytes, fileName);
+    if (savedFile == null) {
+      return null;
+    }
+
+    try {
+      final notify = notifyDownload ?? PushNotificationService().showDownloadNotification;
+      await notify(
+        displayName: savedFile.displayName,
+        filePath: savedFile.openPath,
+      );
+    } catch (_) {
+      // Permission denial or notification failure must not fail the saved file.
+    }
+
+    return ExportedStatementResult(
+      savedFile: savedFile,
+      pdfBytes: pdfBytes,
     );
+  }
+
+  /// Full UI export flow: runs [runWithRise] while generating and saving to Downloads,
+  /// fires the local notification on success, and shows a snackbar with Open and Share actions.
+  static Future<void> printOrShareStatement(
+    BuildContext context, {
+    required String userName,
+    required String userEmail,
+    required List<ExpenseModel> expenses,
+    required String periodName,
+    DateTime? statementPeriod,
+    DownloadService? downloadService,
+  }) async {
+    ExportedStatementResult? exported;
+    final ok = await runWithRise(
+      context,
+      () async {
+        try {
+          exported = await saveStatementToDownloads(
+            userName: userName,
+            userEmail: userEmail,
+            expenses: expenses,
+            periodName: periodName,
+            statementPeriod: statementPeriod,
+            downloadService: downloadService,
+          );
+          return exported != null;
+        } catch (_) {
+          return false;
+        }
+      },
+      message: 'Preparing statement',
+      showSuccess: false,
+    );
+
+    if (!context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final palette = AppPalette.of(context);
+    messenger.clearSnackBars();
+
+    if (ok && exported != null) {
+      final saved = exported!.savedFile;
+      final bytes = exported!.pdfBytes;
+      final saver = downloadService ?? DownloadService();
+
+      messenger.showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 6),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: palette.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: palette.border),
+          ),
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          content: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Statement saved to Downloads',
+                  style: TextStyle(
+                    color: palette.text,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: palette.primary,
+                  minimumSize: const Size(48, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                onPressed: () {
+                  messenger.hideCurrentSnackBar();
+                  saver.openPdf(saved.openPath);
+                },
+                child: const Text('Open'),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: palette.primary,
+                  minimumSize: const Size(48, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                onPressed: () {
+                  messenger.hideCurrentSnackBar();
+                  Printing.sharePdf(
+                    bytes: bytes,
+                    filename: saved.displayName,
+                  );
+                },
+                child: const Text('Share'),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not save statement. Please try again.',
+            style: TextStyle(color: palette.onPrimary),
+          ),
+          backgroundColor: palette.error,
+        ),
+      );
+    }
   }
 }

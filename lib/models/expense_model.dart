@@ -59,6 +59,9 @@ class ExpenseModel {
     );
   }
 
+  bool get isGroupLinked =>
+      splitExpenseId != null && splitExpenseId!.trim().isNotEmpty;
+
   factory ExpenseModel.fromJson(Map<String, dynamic> json) {
     DateTime parsedDate;
     try {
@@ -68,6 +71,9 @@ class ExpenseModel {
     } catch (_) {
       parsedDate = DateTime.now();
     }
+
+    final rawSplitId = extractId(json['splitExpenseId']);
+    final rawGroupId = extractId(json['groupId']);
 
     return ExpenseModel(
       id: extractId(json['_id'] ?? json['id']),
@@ -79,8 +85,8 @@ class ExpenseModel {
       notes: json['notes'] ?? '',
       status: json['status'] ?? 'Completed',
       userId: extractId(json['userId']),
-      groupId: extractId(json['groupId']),
-      splitExpenseId: extractId(json['splitExpenseId']),
+      groupId: rawGroupId.isNotEmpty ? rawGroupId : null,
+      splitExpenseId: rawSplitId.isNotEmpty ? rawSplitId : null,
       syncStatus: json['syncStatus'] ?? 'synced',
     );
   }

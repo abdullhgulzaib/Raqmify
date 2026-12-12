@@ -35,9 +35,20 @@ Raqmify strictly follows a decoupled, layered architecture:
 |                    Infrastructure & Network                     |
 |   ApiClient (Dio + 401 Interceptor), SecureStorageService       |
 |   (Android Keystore + PBKDF2/HMAC Salted Hashing),              |
-|   PdfStatementGenerator (Local TTF fonts, Urdu support)         |
+|   PdfStatementGenerator & DownloadService (Downloads + Notif)   |
 +-----------------------------------------------------------------+
 ```
+
+---
+
+## Key Features
+
+- **Exact Split Without Total & Single-Member Splits**: In `Exact` (`Custom`) mode, the Total field is hidden and computed automatically in integer paisa as amounts are entered. Any split mode (`Equal`, `Exact`, `Percentage`) works with as few as one other group member; the payer row is optional.
+- **Creator-Only Rules & Locked Shared Entries**: Only the creator/payer of a shared expense can delete it, and deletion is blocked once any non-payer share has payment activity (`PartiallyPaid`, `UnderReview`, or `Verified`). Automatic `(My Share)` entries mirrored into Personal Expenses are read-only with a lock indicator and `Group expense` chip.
+- **Two-Step Swipe Delete**: Swiping left-to-right on an eligible personal expense or creator-owned SplitVault row reveals a left-aligned delete pane, opens a confirmation bottom sheet showing the title and amount, then requires PIN or biometric verification before deleting with the Rise loader and Undo snackbar.
+- **Direct PDF Downloads with Notification**: Exporting a monthly statement saves `Raqmify_Statement_<Period>.pdf` directly into the device `Downloads` folder (via MediaStore on Android 10+), posts a `Statement downloaded` notification on the `raqmify_downloads` channel that opens the PDF on tap, and displays an Open/Share snackbar.
+- **Partial Settlements**: Debtors can choose `Pay full` or `Pay part` (with `25%`, `50%`, `75%` quick chips and a live remaining-balance line). Approved partial payments allocate oldest-first, update split statuses to `Partly paid` (`PartiallyPaid`) or `Verified`, display progress bars and expandable pair payment history, and handle HTTP `409` balance conflicts by refreshing automatically.
+- **High-Contrast PIN Capsule**: PIN dots render inside an elevated capsule container across Setup PIN and Unlock PIN so digits remain crisp over the emerald backdrop in both light and dark themes.
 
 ---
 
@@ -71,8 +82,10 @@ Base URL can be configured at compile time using `--dart-define=API_BASE_URL=...
 | `POST` | `/api/splitvault/groups/join` | Join group via 8-character invite code |
 | `POST` | `/api/splitvault/expenses` | Create shared split expense |
 | `DELETE` | `/api/splitvault/expenses/:id` | Delete shared split expense |
-| `POST` | `/api/splitvault/expenses/:id/splits/:userId/proof` | Submit settlement TID proof |
-| `POST` | `/api/splitvault/expenses/:id/splits/:userId/verify` | Verify or reject settlement proof |
+| `POST` | `/api/splitvault/expenses/:id/splits/:userId/proof` | Submit per-split settlement TID proof (409 if partially paid) |
+| `POST` | `/api/splitvault/expenses/:id/splits/:userId/verify` | Verify or reject per-split settlement proof |
+| `POST` | `/api/splitvault/settlements` | Submit full or partial net settlement proof |
+| `POST` | `/api/splitvault/settlements/:id/verify` | Approve or reject full/partial net settlement |
 
 ---
 

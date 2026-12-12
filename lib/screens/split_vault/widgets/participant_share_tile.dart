@@ -104,7 +104,7 @@ class ParticipantShareTile extends StatelessWidget {
                     color: participant.selected ? palette.text : palette.secondary,
                   ),
                 ),
-                if (participant.isCurrentUser) ...[
+                if (participant.isCurrentUser)
                   Text(
                     'Payer (You paid)',
                     style: GoogleFonts.outfit(
@@ -113,26 +113,6 @@ class ParticipantShareTile extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  if (splitType == 'Custom') ...[
-                    const SizedBox(height: 3),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: palette.goldSoft,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: palette.goldBorder),
-                      ),
-                      child: Text(
-                        'Auto-calculated',
-                        style: GoogleFonts.outfit(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: palette.goldText,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
               ],
             ),
           ),
@@ -161,7 +141,7 @@ class ParticipantShareTile extends StatelessWidget {
               child: TextField(
                 controller: participant.amountController,
                 enabled: participant.selected,
-                keyboardType: TextInputType.number,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [
                   MoneyInputFormatter(),
                 ],
@@ -174,6 +154,7 @@ class ParticipantShareTile extends StatelessWidget {
                 decoration: InputDecoration(
                   prefixText: 'Rs ',
                   prefixStyle: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
+                  hintText: '0',
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                   fillColor: participant.selected ? palette.inputFill : palette.background,

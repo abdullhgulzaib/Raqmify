@@ -6,6 +6,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:open_filex/open_filex.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/api_constants.dart';
 import '../network/api_client.dart';
@@ -14,6 +15,10 @@ const String kRaqmifyAlertChannelId = 'raqmify_alerts';
 const String kRaqmifyAlertChannelName = 'SplitVault & Payment Alerts';
 const String kRaqmifyAlertChannelDesc =
     'Important updates for shared splits, payment proofs, and balance reminders.';
+const String kRaqmifyDownloadChannelId = 'raqmify_downloads';
+const String kRaqmifyDownloadChannelName = 'Downloads';
+const String kRaqmifyDownloadChannelDesc =
+    'Notifications when exported PDF statements finish saving.';
 const String _kPushEnabledPrefKey = 'push_notifications_enabled';
 const String _kLastFcmTokenPrefKey = 'last_fcm_device_token';
 
@@ -43,6 +48,7 @@ class PushNotificationService {
       FlutterLocalNotificationsPlugin();
 
   bool _initialized = false;
+  bool _localInitialized = false;
   bool _firebaseAvailable = false;
   String? _currentToken;
   StreamSubscription<RemoteMessage>? _onMessageSub;
@@ -106,6 +112,9 @@ class PushNotificationService {
   }
 
   Future<void> _initLocalNotifications() async {
+    if (_localInitialized || kIsWeb) return;
+    _localInitialized = true;
+
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
     const initSettings = InitializationSettings(android: androidInit);
 
@@ -136,6 +145,67 @@ class PushNotificationService {
         playSound: true,
       ),
     );
+    await androidPlugin?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        kRaqmifyDownloadChannelId,
+        kRaqmifyDownloadChannelName,
+        description: kRaqmifyDownloadChannelDesc,
+        importance: Importance.defaultImportance,
+        playSound: false,
+      ),
+    );
+  }
+
+  /// Displays a local notification when a PDF statement finishes saving.
+  /// Independent of the user's push notification opt-in toggle.
+  Future<bool> showDownloadNotification({
+    required String displayName,
+    required String filePath,
+  }) async {
+    if (kIsWeb) return false;
+    try {
+      await _initLocalNotifications();
+
+      final androidPlugin = _localNotifications
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      if (androidPlugin != null) {
+        final enabled = await androidPlugin.areNotificationsEnabled();
+        if (enabled == false) {
+          final granted = await androidPlugin.requestNotificationsPermission();
+          if (granted != true) {
+            return false;
+          }
+        }
+      }
+
+      const androidDetails = AndroidNotificationDetails(
+        kRaqmifyDownloadChannelId,
+        kRaqmifyDownloadChannelName,
+        channelDescription: kRaqmifyDownloadChannelDesc,
+        importance: Importance.defaultImportance,
+        priority: Priority.defaultPriority,
+        playSound: false,
+        color: Color(0xFF00C896),
+        icon: '@mipmap/ic_launcher',
+      );
+
+      await _localNotifications.show(
+        id: DateTime.now().millisecondsSinceEpoch.remainder(100000),
+        title: 'Statement downloaded',
+        body: '$displayName saved in Downloads',
+        notificationDetails: const NotificationDetails(android: androidDetails),
+        payload: jsonEncode({
+          'type': 'pdf',
+          'path': filePath,
+        }),
+      );
+      return true;
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[PushNotificationService.showDownloadNotification] $e');
+      }
+      return false;
+    }
   }
 
   Future<void> _showForegroundBanner(RemoteMessage message) async {
@@ -171,6 +241,13 @@ class PushNotificationService {
   }
 
   void _dispatchNotificationTap(Map<String, dynamic> data) {
+    if (data['type'] == 'pdf') {
+      final path = data['path']?.toString() ?? '';
+      if (path.isNotEmpty) {
+        unawaited(OpenFilex.open(path, type: 'application/pdf'));
+      }
+      return;
+    }
     if (_onNotificationTap != null) {
       _onNotificationTap!.call(data);
     } else {
