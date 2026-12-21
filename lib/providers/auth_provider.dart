@@ -12,7 +12,7 @@ import '../dev/demo_data.dart';
 import '../models/user_model.dart';
 
 class AuthProvider extends ChangeNotifier {
-  final ApiClient _apiClient = ApiClient();
+  final ApiClient _apiClient;
   final SecureStorageService _secureStorage = SecureStorageService();
 
   UserModel? _currentUser;
@@ -49,11 +49,14 @@ class AuthProvider extends ChangeNotifier {
   int get lockoutSeconds => _lockoutSeconds;
   int get failedAttempts => _failedAttempts;
 
-  AuthProvider() {
+  AuthProvider({ApiClient? apiClient, bool autoInit = true})
+      : _apiClient = apiClient ?? ApiClient() {
     _apiClient.onSessionExpired = () {
       logout(expired: true);
     };
-    init();
+    if (autoInit) {
+      init();
+    }
   }
 
   /// Explicit async initialization awaited by Splash Screen (S9)
@@ -363,5 +366,78 @@ class AuthProvider extends ChangeNotifier {
   void clearErrorMessage() {
     _errorMessage = null;
     notifyListeners();
+  }
+
+  /// Sends a 6-digit password reset verification code to [email].
+  Future<Result<String>> requestPasswordResetOtp(String email) async {
+    _errorMessage = null;
+    try {
+      final res = await _apiClient.post(
+        ApiConstants.forgotPassword,
+        data: {'email': email.trim().toLowerCase()},
+        options: Options(extra: const {'_skipAuth': true}),
+      );
+      final msg = (res.data is Map ? res.data['message'] : null)?.toString() ??
+          'A 6-digit verification code has been sent to your email.';
+      return Success(msg);
+    } catch (e) {
+      final failure = AppFailure.fromException(e);
+      _errorMessage = failure.message;
+      notifyListeners();
+      return Failure(failure);
+    }
+  }
+
+  /// Verifies the 6-digit [otp] and sets [newPassword] for [email].
+  Future<Result<String>> resetPasswordWithOtp({
+    required String email,
+    required String otp,
+    required String newPassword,
+  }) async {
+    _errorMessage = null;
+    try {
+      final res = await _apiClient.post(
+        ApiConstants.resetPassword,
+        data: {
+          'email': email.trim().toLowerCase(),
+          'otp': otp.trim(),
+          'newPassword': newPassword,
+        },
+        options: Options(extra: const {'_skipAuth': true}),
+      );
+      final msg = (res.data is Map ? res.data['message'] : null)?.toString() ??
+          'Password reset successful. You can now sign in.';
+      return Success(msg);
+    } catch (e) {
+      final failure = AppFailure.fromException(e);
+      _errorMessage = failure.message;
+      notifyListeners();
+      return Failure(failure);
+    }
+  }
+
+  /// Changes password for the currently signed-in user.
+  Future<Result<String>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    _errorMessage = null;
+    try {
+      final res = await _apiClient.put(
+        ApiConstants.changePassword,
+        data: {
+          'currentPassword': currentPassword,
+          'newPassword': newPassword,
+        },
+      );
+      final msg = (res.data is Map ? res.data['message'] : null)?.toString() ??
+          'Password updated successfully.';
+      return Success(msg);
+    } catch (e) {
+      final failure = AppFailure.fromException(e);
+      _errorMessage = failure.message;
+      notifyListeners();
+      return Failure(failure);
+    }
   }
 }

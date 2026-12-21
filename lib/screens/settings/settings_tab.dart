@@ -6,11 +6,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_icons.dart';
+import '../../core/network/result.dart';
 import '../../core/services/app_update_service.dart';
 import '../../core/services/push_notification_service.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/utils/pdf_generator.dart';
 import '../../core/widgets/app_update_sheet.dart';
+import '../../core/widgets/raqmify_action.dart';
 import '../../core/widgets/raqmify_motion.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/expense_provider.dart';
@@ -93,6 +95,192 @@ class SettingsTab extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+
+  void _showChangePasswordDialog(BuildContext context) {
+    final currentController = TextEditingController();
+    final newController = TextEditingController();
+    final confirmController = TextEditingController();
+    bool obscureCurrent = true;
+    bool obscureNew = true;
+    bool obscureConfirm = true;
+    String? errorText;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final p = AppPalette.of(ctx);
+
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Text(
+              'Change Account Password',
+              style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: p.text),
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Enter your current password and choose a new password (at least 6 characters).',
+                    style: GoogleFonts.outfit(fontSize: 13, color: p.secondary),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: currentController,
+                    obscureText: obscureCurrent,
+                    style: TextStyle(color: p.text),
+                    decoration: InputDecoration(
+                      labelText: 'Current Password',
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      suffixIcon: IconButton(
+                        tooltip: obscureCurrent ? 'Show password' : 'Hide password',
+                        icon: Icon(
+                          obscureCurrent
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                        ),
+                        onPressed: () => setDialogState(() => obscureCurrent = !obscureCurrent),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: newController,
+                    obscureText: obscureNew,
+                    style: TextStyle(color: p.text),
+                    decoration: InputDecoration(
+                      labelText: 'New Password',
+                      prefixIcon: const Icon(Icons.key_rounded),
+                      suffixIcon: IconButton(
+                        tooltip: obscureNew ? 'Show password' : 'Hide password',
+                        icon: Icon(
+                          obscureNew
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                        ),
+                        onPressed: () => setDialogState(() => obscureNew = !obscureNew),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: confirmController,
+                    obscureText: obscureConfirm,
+                    style: TextStyle(color: p.text),
+                    decoration: InputDecoration(
+                      labelText: 'Confirm New Password',
+                      prefixIcon: const Icon(Icons.lock_reset_rounded),
+                      suffixIcon: IconButton(
+                        tooltip: obscureConfirm ? 'Show password' : 'Hide password',
+                        icon: Icon(
+                          obscureConfirm
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                        ),
+                        onPressed: () => setDialogState(() => obscureConfirm = !obscureConfirm),
+                      ),
+                    ),
+                  ),
+                  if (errorText != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      errorText!,
+                      style: GoogleFonts.outfit(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: p.error,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: () async {
+                  final curr = currentController.text;
+                  final next = newController.text;
+                  final conf = confirmController.text;
+
+                  if (curr.isEmpty || next.isEmpty) {
+                    setDialogState(() {
+                      errorText = 'Please enter both current and new password.';
+                    });
+                    return;
+                  }
+                  if (next.length < 6) {
+                    setDialogState(() {
+                      errorText = 'New password must be at least 6 characters.';
+                    });
+                    return;
+                  }
+                  if (next != conf) {
+                    setDialogState(() {
+                      errorText = 'New passwords do not match.';
+                    });
+                    return;
+                  }
+
+                  setDialogState(() => errorText = null);
+                  final auth = Provider.of<AuthProvider>(context, listen: false);
+                  Result<String>? res;
+
+                  final ok = await runWithRise(
+                    ctx,
+                    () async {
+                      res = await auth.changePassword(
+                        currentPassword: curr,
+                        newPassword: next,
+                      );
+                      return res?.isSuccess ?? false;
+                    },
+                    message: 'Updating password',
+                    showSuccess: true,
+                  );
+
+                  if (!ctx.mounted) return;
+                  if (ok && (res?.isSuccess ?? false)) {
+                    Navigator.pop(ctx);
+                    if (context.mounted) {
+                      final palette = AppPalette.of(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            res?.dataOrNull ?? 'Password updated successfully.',
+                            style: TextStyle(color: palette.text, fontWeight: FontWeight.w500),
+                          ),
+                          backgroundColor: palette.card,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: BorderSide(color: palette.border),
+                          ),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    }
+                  } else {
+                    setDialogState(() {
+                      errorText = res?.failureOrNull?.message ?? 'Could not update password.';
+                    });
+                  }
+                },
+                child: const Text('Update Password'),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -247,6 +435,20 @@ class SettingsTab extends StatelessWidget {
                     ),
                     trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: palette.secondary),
                     onTap: () => _showSetPinDialog(context),
+                  ),
+                  Divider(height: 1, indent: 68, color: palette.border),
+                  ListTile(
+                    leading: iconTile(Icons.key_rounded),
+                    title: Text(
+                      'Change Account Password',
+                      style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600, color: palette.text),
+                    ),
+                    subtitle: Text(
+                      'Update your sign-in password',
+                      style: GoogleFonts.outfit(fontSize: 12, color: palette.secondary),
+                    ),
+                    trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: palette.secondary),
+                    onTap: () => _showChangePasswordDialog(context),
                   ),
                   Divider(height: 1, indent: 68, color: palette.border),
                   SwitchListTile(

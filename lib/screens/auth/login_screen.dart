@@ -13,6 +13,7 @@ import '../../providers/expense_provider.dart';
 import '../../providers/notification_provider.dart';
 import '../../providers/split_provider.dart';
 import '../main_navigation_screen.dart';
+import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 import 'setup_pin_screen.dart';
 import 'widgets/emerald_wave_header.dart';
@@ -267,7 +268,41 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 28),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              key: const Key('forgot_password_button'),
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(48, 44),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                              ),
+                              onPressed: () async {
+                                final resetEmail = await Navigator.push<String>(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => ForgotPasswordScreen(
+                                      initialEmail: _emailController.text.trim(),
+                                    ),
+                                  ),
+                                );
+                                if (resetEmail != null && resetEmail.isNotEmpty && mounted) {
+                                  setState(() {
+                                    _emailController.text = resetEmail;
+                                    _passwordController.clear();
+                                  });
+                                }
+                              },
+                              child: Text(
+                                'Forgot Password?',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: palette.primary,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
 
                           SizedBox(
                             height: 54,

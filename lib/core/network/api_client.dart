@@ -63,7 +63,10 @@ class ApiClient {
           if (error.response?.statusCode == 401) {
             final path = error.requestOptions.path;
             final isAuthEndpoint = path.contains(ApiConstants.login) ||
-                path.contains(ApiConstants.register);
+                path.contains(ApiConstants.register) ||
+                path.contains(ApiConstants.forgotPassword) ||
+                path.contains(ApiConstants.resetPassword) ||
+                path.contains(ApiConstants.changePassword);
 
             if (!isAuthEndpoint && !_isHandling401) {
               _isHandling401 = true;
